@@ -4,8 +4,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
   Table, TableBody, TableCell, TableHead, 
   TableHeader, TableRow 
@@ -15,18 +17,61 @@ import {
 } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
-  Plus, Edit2, Trash2, Calendar, ShoppingBag, 
-  Save, X, Users, DollarSign
+  Plus, Edit2, Trash2, Calendar, ShoppingBag, Copy,
+  ChevronDown, ChevronRight, MapPin, Layers
 } from 'lucide-react';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, addWeeks } from 'date-fns';
 
 export default function ActivitiesManager() {
-  const [activeTab, setActiveTab] = useState('sessions');
-  const [selectedItems, setSelectedItems] = useState([]);
-  const [bulkEditOpen, setBulkEditOpen] = useState(false);
-  const [bulkPrice, setBulkPrice] = useState('');
-  const [bulkCapacity, setBulkCapacity] = useState('');
+  const [activeTab, setActiveTab] = useState('programs');
+  const [expandedLocations, setExpandedLocations] = useState(new Set());
+  const [expandedPrograms, setExpandedPrograms] = useState(new Set());
+  
+  // Program dialog
+  const [programDialogOpen, setProgramDialogOpen] = useState(false);
+  const [editingProgram, setEditingProgram] = useState(null);
+  const [programForm, setProgramForm] = useState({
+    name: '',
+    location_id: '',
+    description: '',
+    duration_weeks: ''
+  });
+
+  // Session dialog
+  const [sessionDialogOpen, setSessionDialogOpen] = useState(false);
+  const [editingSession, setEditingSession] = useState(null);
+  const [sessionForm, setSessionForm] = useState({
+    name: '',
+    program_id: '',
+    start_date: '',
+    end_date: '',
+    session_type: 'full_week',
+    price: '',
+    capacity: ''
+  });
+
+  // Merchandise dialog
+  const [merchandiseDialogOpen, setMerchandiseDialogOpen] = useState(false);
+  const [editingMerchandise, setEditingMerchandise] = useState(null);
+  const [merchandiseForm, setMerchandiseForm] = useState({
+    name: '',
+    description: '',
+    price: '',
+    category: 'apparel',
+    image_url: ''
+  });
+
   const queryClient = useQueryClient();
+
+  const { data: locations = [] } = useQuery({
+    queryKey: ['admin-locations'],
+    queryFn: () => base44.entities.CampLocation.list()
+  });
+
+  const { data: programs = [] } = useQuery({
+    queryKey: ['admin-programs'],
+    queryFn: () => base44.entities.Program.list()
+  });
 
   const { data: sessions = [] } = useQuery({
     queryKey: ['admin-sessions'],
@@ -38,69 +83,260 @@ export default function ActivitiesManager() {
     queryFn: () => base44.entities.Merchandise.list()
   });
 
-  const { data: locations = [] } = useQuery({
-    queryKey: ['admin-locations'],
-    queryFn: () => base44.entities.CampLocation.list()
+  // Mutations
+  const createProgramMutation = useMutation({
+    mutationFn: (data) => base44.entities.Program.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['admin-programs']);
+      setProgramDialogOpen(false);
+      resetProgramForm();
+    }
   });
 
-  const updateSessionMutation = useMutation({
-    mutationFn: async ({ ids, data }) => {
-      await Promise.all(ids.map(id => 
-        base44.entities.CampSession.update(id, data)
+  const updateProgramMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.Program.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['admin-programs']);
+      setProgramDialogOpen(false);
+      resetProgramForm();
+    }
+  });
+
+  const duplicateProgramMutation = useMutation({
+    mutationFn: async (programId) => {
+      const program = programs.find(p => p.id === programId);
+      const programSessions = sessions.filter(s => s.program_id === programId);
+      
+      // Create new program
+      const newProgram = await base44.entities.Program.create({
+        name: `${program.name} (Copy)`,
+        location_id: program.location_id,
+        description: program.description,
+        duration_weeks: program.duration_weeks,
+        is_active: program.is_active
+      });
+
+      // Duplicate all sessions
+      await Promise.all(programSessions.map(session => 
+        base44.entities.CampSession.create({
+          name: session.name,
+          program_id: newProgram.id,
+          start_date: session.start_date,
+          end_date: session.end_date,
+          session_type: session.session_type,
+          price: session.price,
+          capacity: session.capacity,
+          is_active: session.is_active
+        })
       ));
     },
     onSuccess: () => {
+      queryClient.invalidateQueries(['admin-programs']);
       queryClient.invalidateQueries(['admin-sessions']);
-      setBulkEditOpen(false);
-      setSelectedItems([]);
     }
   });
 
-  const toggleSelect = (id) => {
-    setSelectedItems(prev => 
-      prev.includes(id) 
-        ? prev.filter(i => i !== id)
-        : [...prev, id]
-    );
-  };
-
-  const toggleSelectAll = () => {
-    if (selectedItems.length === sessions.length) {
-      setSelectedItems([]);
-    } else {
-      setSelectedItems(sessions.map(s => s.id));
+  const createSessionMutation = useMutation({
+    mutationFn: (data) => base44.entities.CampSession.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['admin-sessions']);
+      setSessionDialogOpen(false);
+      resetSessionForm();
     }
+  });
+
+  const updateSessionMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.CampSession.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['admin-sessions']);
+      setSessionDialogOpen(false);
+      resetSessionForm();
+    }
+  });
+
+  const createMerchandiseMutation = useMutation({
+    mutationFn: (data) => base44.entities.Merchandise.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['admin-merchandise']);
+      setMerchandiseDialogOpen(false);
+      resetMerchandiseForm();
+    }
+  });
+
+  const updateMerchandiseMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.Merchandise.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['admin-merchandise']);
+      setMerchandiseDialogOpen(false);
+      resetMerchandiseForm();
+    }
+  });
+
+  const duplicateMerchandiseMutation = useMutation({
+    mutationFn: async (itemId) => {
+      const item = merchandise.find(m => m.id === itemId);
+      await base44.entities.Merchandise.create({
+        name: `${item.name} (Copy)`,
+        description: item.description,
+        price: item.price,
+        category: item.category,
+        image_url: item.image_url,
+        sizes_available: item.sizes_available,
+        is_active: item.is_active
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['admin-merchandise']);
+    }
+  });
+
+  // Reset forms
+  const resetProgramForm = () => {
+    setProgramForm({ name: '', location_id: '', description: '', duration_weeks: '' });
+    setEditingProgram(null);
   };
 
-  const handleBulkEdit = () => {
-    const updates = {};
-    if (bulkPrice) updates.price = parseFloat(bulkPrice);
-    if (bulkCapacity) updates.capacity = parseInt(bulkCapacity);
+  const resetSessionForm = () => {
+    setSessionForm({ name: '', program_id: '', start_date: '', end_date: '', session_type: 'full_week', price: '', capacity: '' });
+    setEditingSession(null);
+  };
+
+  const resetMerchandiseForm = () => {
+    setMerchandiseForm({ name: '', description: '', price: '', category: 'apparel', image_url: '' });
+    setEditingMerchandise(null);
+  };
+
+  // Handlers
+  const handleProgramSubmit = () => {
+    const data = {
+      ...programForm,
+      duration_weeks: parseInt(programForm.duration_weeks)
+    };
     
-    if (Object.keys(updates).length > 0) {
-      updateSessionMutation.mutate({ ids: selectedItems, data: updates });
+    if (editingProgram) {
+      updateProgramMutation.mutate({ id: editingProgram.id, data });
+    } else {
+      createProgramMutation.mutate(data);
     }
   };
 
-  const getLocationName = (id) => {
-    return locations.find(l => l.id === id)?.name || 'Unknown';
+  const handleSessionSubmit = () => {
+    const data = {
+      ...sessionForm,
+      price: parseFloat(sessionForm.price),
+      capacity: parseInt(sessionForm.capacity)
+    };
+    
+    if (editingSession) {
+      updateSessionMutation.mutate({ id: editingSession.id, data });
+    } else {
+      createSessionMutation.mutate(data);
+    }
+  };
+
+  const handleMerchandiseSubmit = () => {
+    const data = {
+      ...merchandiseForm,
+      price: parseFloat(merchandiseForm.price)
+    };
+    
+    if (editingMerchandise) {
+      updateMerchandiseMutation.mutate({ id: editingMerchandise.id, data });
+    } else {
+      createMerchandiseMutation.mutate(data);
+    }
+  };
+
+  const openProgramDialog = (program = null, locationId = null) => {
+    if (program) {
+      setEditingProgram(program);
+      setProgramForm({
+        name: program.name,
+        location_id: program.location_id,
+        description: program.description || '',
+        duration_weeks: program.duration_weeks.toString()
+      });
+    } else if (locationId) {
+      setProgramForm({ ...programForm, location_id: locationId });
+    }
+    setProgramDialogOpen(true);
+  };
+
+  const openSessionDialog = (session = null, programId = null) => {
+    if (session) {
+      setEditingSession(session);
+      setSessionForm({
+        name: session.name,
+        program_id: session.program_id,
+        start_date: session.start_date,
+        end_date: session.end_date,
+        session_type: session.session_type,
+        price: session.price.toString(),
+        capacity: session.capacity.toString()
+      });
+    } else if (programId) {
+      setSessionForm({ ...sessionForm, program_id: programId });
+    }
+    setSessionDialogOpen(true);
+  };
+
+  const openMerchandiseDialog = (item = null) => {
+    if (item) {
+      setEditingMerchandise(item);
+      setMerchandiseForm({
+        name: item.name,
+        description: item.description || '',
+        price: item.price.toString(),
+        category: item.category,
+        image_url: item.image_url || ''
+      });
+    }
+    setMerchandiseDialogOpen(true);
+  };
+
+  const toggleLocation = (locationId) => {
+    setExpandedLocations(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(locationId)) {
+        newSet.delete(locationId);
+      } else {
+        newSet.add(locationId);
+      }
+      return newSet;
+    });
+  };
+
+  const toggleProgram = (programId) => {
+    setExpandedPrograms(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(programId)) {
+        newSet.delete(programId);
+      } else {
+        newSet.add(programId);
+      }
+      return newSet;
+    });
+  };
+
+  const getLocationPrograms = (locationId) => {
+    return programs.filter(p => p.location_id === locationId);
+  };
+
+  const getProgramSessions = (programId) => {
+    return sessions.filter(s => s.program_id === programId);
   };
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900">Activities & Store</h1>
-        <Button className="bg-orange-500 hover:bg-orange-600">
-          <Plus className="w-4 h-4 mr-2" />
-          Add New
-        </Button>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
-          <TabsTrigger value="sessions" className="flex items-center gap-2">
-            <Calendar className="w-4 h-4" />
-            Sessions
+          <TabsTrigger value="programs" className="flex items-center gap-2">
+            <Layers className="w-4 h-4" />
+            Programs & Sessions
           </TabsTrigger>
           <TabsTrigger value="merchandise" className="flex items-center gap-2">
             <ShoppingBag className="w-4 h-4" />
@@ -108,104 +344,184 @@ export default function ActivitiesManager() {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="sessions">
+        {/* PROGRAMS TAB */}
+        <TabsContent value="programs">
           <Card className="border-0 shadow-md">
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-lg">Camp Sessions</CardTitle>
-                {selectedItems.length > 0 && (
-                  <div className="flex items-center gap-2">
-                    <Badge variant="secondary">
-                      {selectedItems.length} selected
-                    </Badge>
-                    <Button 
-                      size="sm" 
-                      variant="outline"
-                      onClick={() => setBulkEditOpen(true)}
-                    >
-                      <Edit2 className="w-4 h-4 mr-2" />
-                      Bulk Edit
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-12">
-                      <Checkbox
-                        checked={selectedItems.length === sessions.length && sessions.length > 0}
-                        onCheckedChange={toggleSelectAll}
-                      />
-                    </TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Location</TableHead>
-                    <TableHead>Dates</TableHead>
-                    <TableHead>Price</TableHead>
-                    <TableHead>Capacity</TableHead>
-                    <TableHead>Enrolled</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="w-20"></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {sessions.map(session => (
-                    <TableRow key={session.id}>
-                      <TableCell>
-                        <Checkbox
-                          checked={selectedItems.includes(session.id)}
-                          onCheckedChange={() => toggleSelect(session.id)}
-                        />
-                      </TableCell>
-                      <TableCell className="font-medium">{session.name}</TableCell>
-                      <TableCell>{getLocationName(session.location_id)}</TableCell>
-                      <TableCell className="text-sm text-gray-500">
-                        {format(parseISO(session.start_date), 'MMM d')} - {format(parseISO(session.end_date), 'MMM d')}
-                      </TableCell>
-                      <TableCell>${session.price}</TableCell>
-                      <TableCell>{session.capacity}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <div className="w-16 h-2 bg-gray-200 rounded-full overflow-hidden">
-                            <div 
-                              className="h-full bg-emerald-500 rounded-full"
-                              style={{ width: `${(session.enrolled_count / session.capacity) * 100}%` }}
-                            />
+            <CardContent className="p-6">
+              <div className="space-y-4">
+                {locations.map(location => {
+                  const locationPrograms = getLocationPrograms(location.id);
+                  const isExpanded = expandedLocations.has(location.id);
+                  
+                  return (
+                    <div key={location.id} className="border rounded-lg">
+                      {/* Location Header */}
+                      <div className="flex items-center justify-between p-4 bg-slate-50">
+                        <div className="flex items-center gap-3">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => toggleLocation(location.id)}
+                          >
+                            {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                          </Button>
+                          <MapPin className="w-5 h-5 text-slate-600" />
+                          <div>
+                            <h3 className="font-semibold text-lg">{location.name}</h3>
+                            <p className="text-sm text-slate-500">{locationPrograms.length} programs</p>
                           </div>
-                          <span className="text-sm text-gray-500">
-                            {session.enrolled_count || 0}
-                          </span>
                         </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={session.is_active ? 'default' : 'secondary'}>
-                          {session.is_active ? 'Active' : 'Inactive'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Button variant="ghost" size="icon">
-                          <Edit2 className="w-4 h-4" />
+                        <Button
+                          size="sm"
+                          className="bg-orange-500 hover:bg-orange-600"
+                          onClick={() => openProgramDialog(null, location.id)}
+                        >
+                          <Plus className="w-4 h-4 mr-2" />
+                          Add Program
                         </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                      </div>
 
-              {sessions.length === 0 && (
-                <div className="text-center py-8 text-gray-500">
-                  No sessions created yet
-                </div>
-              )}
+                      {/* Programs */}
+                      {isExpanded && (
+                        <div className="p-4 space-y-3">
+                          {locationPrograms.map(program => {
+                            const programSessions = getProgramSessions(program.id);
+                            const isProgramExpanded = expandedPrograms.has(program.id);
+                            
+                            return (
+                              <div key={program.id} className="border rounded-lg bg-white">
+                                {/* Program Header */}
+                                <div className="flex items-center justify-between p-3 bg-slate-50">
+                                  <div className="flex items-center gap-3 flex-1">
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => toggleProgram(program.id)}
+                                    >
+                                      {isProgramExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                                    </Button>
+                                    <Calendar className="w-5 h-5 text-blue-600" />
+                                    <div className="flex-1">
+                                      <h4 className="font-semibold">{program.name}</h4>
+                                      <p className="text-sm text-slate-500">
+                                        {program.duration_weeks} weeks • {programSessions.length} sessions
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => duplicateProgramMutation.mutate(program.id)}
+                                    >
+                                      <Copy className="w-4 h-4 mr-1" />
+                                      Duplicate
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => openProgramDialog(program)}
+                                    >
+                                      <Edit2 className="w-4 h-4" />
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => openSessionDialog(null, program.id)}
+                                    >
+                                      <Plus className="w-4 h-4 mr-1" />
+                                      Add Session
+                                    </Button>
+                                  </div>
+                                </div>
+
+                                {/* Sessions */}
+                                {isProgramExpanded && programSessions.length > 0 && (
+                                  <div className="p-3">
+                                    <Table>
+                                      <TableHeader>
+                                        <TableRow>
+                                          <TableHead>Name</TableHead>
+                                          <TableHead>Dates</TableHead>
+                                          <TableHead>Type</TableHead>
+                                          <TableHead>Price</TableHead>
+                                          <TableHead>Capacity</TableHead>
+                                          <TableHead>Enrolled</TableHead>
+                                          <TableHead></TableHead>
+                                        </TableRow>
+                                      </TableHeader>
+                                      <TableBody>
+                                        {programSessions.map(session => (
+                                          <TableRow key={session.id}>
+                                            <TableCell className="font-medium">{session.name}</TableCell>
+                                            <TableCell className="text-sm">
+                                              {format(parseISO(session.start_date), 'MMM d')} - {format(parseISO(session.end_date), 'MMM d')}
+                                            </TableCell>
+                                            <TableCell>
+                                              <Badge variant="outline">
+                                                {session.session_type === 'full_week' ? 'Full Week' : 'Drop-in'}
+                                              </Badge>
+                                            </TableCell>
+                                            <TableCell>${session.price}</TableCell>
+                                            <TableCell>{session.capacity}</TableCell>
+                                            <TableCell>
+                                              <span className="text-sm">{session.enrolled_count || 0}</span>
+                                            </TableCell>
+                                            <TableCell>
+                                              <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                onClick={() => openSessionDialog(session)}
+                                              >
+                                                <Edit2 className="w-4 h-4" />
+                                              </Button>
+                                            </TableCell>
+                                          </TableRow>
+                                        ))}
+                                      </TableBody>
+                                    </Table>
+                                  </div>
+                                )}
+                                {isProgramExpanded && programSessions.length === 0 && (
+                                  <div className="p-6 text-center text-slate-500">
+                                    No sessions yet. Click "Add Session" to create one.
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                          
+                          {locationPrograms.length === 0 && (
+                            <div className="text-center py-8 text-slate-500">
+                              No programs yet. Click "Add Program" to create one.
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
 
+        {/* MERCHANDISE TAB */}
         <TabsContent value="merchandise">
           <Card className="border-0 shadow-md">
-            <CardContent className="pt-6">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle>Store Items</CardTitle>
+                <Button
+                  className="bg-orange-500 hover:bg-orange-600"
+                  onClick={() => openMerchandiseDialog()}
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Item
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {merchandise.map(item => (
                   <Card key={item.id} className="border">
@@ -220,12 +536,25 @@ export default function ActivitiesManager() {
                     </div>
                     <CardContent className="p-4">
                       <h3 className="font-semibold">{item.name}</h3>
-                      <p className="text-sm text-gray-500">{item.category}</p>
-                      <div className="flex items-center justify-between mt-2">
-                        <span className="font-bold">${item.price}</span>
-                        <Button variant="ghost" size="sm">
-                          <Edit2 className="w-4 h-4" />
-                        </Button>
+                      <p className="text-sm text-gray-500 capitalize">{item.category}</p>
+                      <div className="flex items-center justify-between mt-3">
+                        <span className="font-bold text-lg">${item.price}</span>
+                        <div className="flex gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => duplicateMerchandiseMutation.mutate(item.id)}
+                          >
+                            <Copy className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => openMerchandiseDialog(item)}
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </Button>
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
@@ -233,8 +562,9 @@ export default function ActivitiesManager() {
               </div>
 
               {merchandise.length === 0 && (
-                <div className="text-center py-8 text-gray-500">
-                  No merchandise added yet
+                <div className="text-center py-12 text-gray-500">
+                  <ShoppingBag className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+                  <p>No merchandise added yet</p>
                 </div>
               )}
             </CardContent>
@@ -242,50 +572,214 @@ export default function ActivitiesManager() {
         </TabsContent>
       </Tabs>
 
-      {/* Bulk Edit Dialog */}
-      <Dialog open={bulkEditOpen} onOpenChange={setBulkEditOpen}>
+      {/* Program Dialog */}
+      <Dialog open={programDialogOpen} onOpenChange={setProgramDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Bulk Edit {selectedItems.length} Sessions</DialogTitle>
+            <DialogTitle>{editingProgram ? 'Edit Program' : 'Create Program'}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium flex items-center gap-2">
-                <DollarSign className="w-4 h-4" />
-                New Price (leave empty to keep current)
-              </label>
+              <Label>Program Name *</Label>
               <Input
-                type="number"
-                placeholder="Enter new price"
-                value={bulkPrice}
-                onChange={(e) => setBulkPrice(e.target.value)}
+                placeholder="e.g., Summer Camp 2025"
+                value={programForm.name}
+                onChange={(e) => setProgramForm({ ...programForm, name: e.target.value })}
               />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium flex items-center gap-2">
-                <Users className="w-4 h-4" />
-                New Capacity (leave empty to keep current)
-              </label>
+              <Label>Location *</Label>
+              <Select
+                value={programForm.location_id}
+                onValueChange={(v) => setProgramForm({ ...programForm, location_id: v })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select location" />
+                </SelectTrigger>
+                <SelectContent>
+                  {locations.map(loc => (
+                    <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Duration (Weeks) *</Label>
               <Input
                 type="number"
-                placeholder="Enter new capacity"
-                value={bulkCapacity}
-                onChange={(e) => setBulkCapacity(e.target.value)}
+                placeholder="e.g., 8"
+                value={programForm.duration_weeks}
+                onChange={(e) => setProgramForm({ ...programForm, duration_weeks: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Description</Label>
+              <Textarea
+                placeholder="Program description..."
+                value={programForm.description}
+                onChange={(e) => setProgramForm({ ...programForm, description: e.target.value })}
               />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setBulkEditOpen(false)}>
-              <X className="w-4 h-4 mr-2" />
+            <Button variant="outline" onClick={() => setProgramDialogOpen(false)}>
               Cancel
             </Button>
-            <Button 
-              onClick={handleBulkEdit}
-              disabled={!bulkPrice && !bulkCapacity}
+            <Button
+              onClick={handleProgramSubmit}
+              disabled={!programForm.name || !programForm.location_id || !programForm.duration_weeks}
               className="bg-orange-500 hover:bg-orange-600"
             >
-              <Save className="w-4 h-4 mr-2" />
-              Apply Changes
+              {editingProgram ? 'Update' : 'Create'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Session Dialog */}
+      <Dialog open={sessionDialogOpen} onOpenChange={setSessionDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{editingSession ? 'Edit Session' : 'Create Session'}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Session Name *</Label>
+              <Input
+                placeholder="e.g., Week 1"
+                value={sessionForm.name}
+                onChange={(e) => setSessionForm({ ...sessionForm, name: e.target.value })}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Start Date *</Label>
+                <Input
+                  type="date"
+                  value={sessionForm.start_date}
+                  onChange={(e) => setSessionForm({ ...sessionForm, start_date: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>End Date *</Label>
+                <Input
+                  type="date"
+                  value={sessionForm.end_date}
+                  onChange={(e) => setSessionForm({ ...sessionForm, end_date: e.target.value })}
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Type *</Label>
+              <Select
+                value={sessionForm.session_type}
+                onValueChange={(v) => setSessionForm({ ...sessionForm, session_type: v })}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="full_week">Full Week</SelectItem>
+                  <SelectItem value="drop_in_day">Drop-in Day</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Price *</Label>
+                <Input
+                  type="number"
+                  placeholder="0.00"
+                  value={sessionForm.price}
+                  onChange={(e) => setSessionForm({ ...sessionForm, price: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Capacity *</Label>
+                <Input
+                  type="number"
+                  placeholder="30"
+                  value={sessionForm.capacity}
+                  onChange={(e) => setSessionForm({ ...sessionForm, capacity: e.target.value })}
+                />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSessionDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSessionSubmit}
+              disabled={!sessionForm.name || !sessionForm.start_date || !sessionForm.end_date || !sessionForm.price || !sessionForm.capacity}
+              className="bg-orange-500 hover:bg-orange-600"
+            >
+              {editingSession ? 'Update' : 'Create'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Merchandise Dialog */}
+      <Dialog open={merchandiseDialogOpen} onOpenChange={setMerchandiseDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{editingMerchandise ? 'Edit Item' : 'Create Store Item'}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Item Name *</Label>
+              <Input
+                placeholder="e.g., Camp T-Shirt"
+                value={merchandiseForm.name}
+                onChange={(e) => setMerchandiseForm({ ...merchandiseForm, name: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Category *</Label>
+              <Select
+                value={merchandiseForm.category}
+                onValueChange={(v) => setMerchandiseForm({ ...merchandiseForm, category: v })}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="apparel">Apparel</SelectItem>
+                  <SelectItem value="lunch_plan">Lunch Plan</SelectItem>
+                  <SelectItem value="supplies">Supplies</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Price *</Label>
+              <Input
+                type="number"
+                placeholder="0.00"
+                value={merchandiseForm.price}
+                onChange={(e) => setMerchandiseForm({ ...merchandiseForm, price: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Description</Label>
+              <Textarea
+                placeholder="Item description..."
+                value={merchandiseForm.description}
+                onChange={(e) => setMerchandiseForm({ ...merchandiseForm, description: e.target.value })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setMerchandiseDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleMerchandiseSubmit}
+              disabled={!merchandiseForm.name || !merchandiseForm.price}
+              className="bg-orange-500 hover:bg-orange-600"
+            >
+              {editingMerchandise ? 'Update' : 'Create'}
             </Button>
           </DialogFooter>
         </DialogContent>
