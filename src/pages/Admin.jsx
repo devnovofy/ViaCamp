@@ -9,6 +9,7 @@ import DailyCheckIn from '@/components/admin/DailyCheckIn';
 import AnalyticsDashboard from '@/components/admin/AnalyticsDashboard';
 import MessagesManager from '@/components/admin/MessagesManager';
 import LocationsManager from '@/components/admin/LocationsManager';
+import ReportsManager from '@/components/admin/ReportsManager';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
@@ -264,7 +265,7 @@ export default function Admin() {
       case 'discounts': return <DiscountsManager />;
       case 'communities': return <CommunityManager />;
       case 'analytics': return <AnalyticsDashboard />;
-      case 'reports': return <AnalyticsDashboard />;
+      case 'reports': return <ReportsManager />;
       case 'checkin': return <DailyCheckIn />;
       case 'settings': return <SettingsPanel />;
       default: return <DashboardOverview />;

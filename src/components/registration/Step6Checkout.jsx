@@ -97,11 +97,91 @@ export default function Step6Checkout() {
         });
       });
 
+      // Apply conditional discounts
+      const discounts = await base44.entities.Discount.filter({ is_active: true });
+      const applicableDiscounts = [];
+      let totalDiscount = 0;
+
+      for (const discount of discounts) {
+        let canApply = false;
+
+        // Check if auto-apply
+        if (!discount.auto_apply) continue;
+
+        // Check applies_to
+        if (discount.applies_to === 'all') {
+          canApply = true;
+        } else if (discount.applies_to === 'sessions') {
+          const sessionItems = orderItems.filter(item => item.type === 'session');
+          
+          // Check specific session IDs
+          if (discount.applies_to_session_ids && discount.applies_to_session_ids.length > 0) {
+            canApply = sessionItems.some(item => discount.applies_to_session_ids.includes(item.item_id));
+          } else {
+            canApply = sessionItems.length > 0;
+          }
+
+          // Check session types
+          if (canApply && discount.applies_to_session_types && discount.applies_to_session_types.length > 0) {
+            const sessions = await base44.entities.CampSession.list();
+            canApply = sessionItems.some(item => {
+              const session = sessions.find(s => s.id === item.item_id);
+              return session && discount.applies_to_session_types.includes(session.session_type);
+            });
+          }
+        } else if (discount.applies_to === 'merchandise') {
+          const merchItems = orderItems.filter(item => item.type === 'merchandise');
+          
+          // Check specific merchandise IDs
+          if (discount.applies_to_merchandise_ids && discount.applies_to_merchandise_ids.length > 0) {
+            canApply = merchItems.some(item => discount.applies_to_merchandise_ids.includes(item.item_id));
+          } else {
+            canApply = merchItems.length > 0;
+          }
+        }
+
+        // Check date validity
+        if (canApply) {
+          const now = new Date();
+          if (discount.valid_from && new Date(discount.valid_from) > now) canApply = false;
+          if (discount.valid_until && new Date(discount.valid_until) < now) canApply = false;
+        }
+
+        // Check max uses
+        if (canApply && discount.max_uses && discount.times_used >= discount.max_uses) {
+          canApply = false;
+        }
+
+        // Calculate discount amount
+        if (canApply) {
+          let discountAmount = 0;
+          if (discount.type === 'percentage') {
+            discountAmount = total * (discount.value / 100);
+          } else if (discount.type === 'fixed_amount') {
+            discountAmount = discount.value;
+          }
+
+          applicableDiscounts.push({
+            code: discount.code,
+            amount: discountAmount
+          });
+          totalDiscount += discountAmount;
+
+          // Update discount usage
+          await base44.entities.Discount.update(discount.id, {
+            times_used: (discount.times_used || 0) + 1
+          });
+        }
+      }
+
+      const finalTotal = Math.max(0, total - totalDiscount);
+
       await base44.entities.Order.create({
         parent_email: registrationData.parentEmail,
         items: orderItems,
         subtotal: registrationData.subtotal,
-        total,
+        discounts_applied: applicableDiscounts,
+        total: finalTotal,
         payment_status: 'pending',
         payment_method: splitBilling.enabled ? 'split_billing' : 'card',
         split_billing: splitBilling,
