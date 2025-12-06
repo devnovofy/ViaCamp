@@ -1,0 +1,258 @@
+import React, { useState } from 'react';
+import AdminSidebar from '@/components/admin/AdminSidebar';
+import ActivitiesManager from '@/components/admin/ActivitiesManager';
+import ClientsManager from '@/components/admin/ClientsManager';
+import StaffManager from '@/components/admin/StaffManager';
+import DiscountsManager from '@/components/admin/DiscountsManager';
+import CommunityManager from '@/components/admin/CommunityManager';
+import DailyCheckIn from '@/components/admin/DailyCheckIn';
+import AnalyticsDashboard from '@/components/admin/AnalyticsDashboard';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { base44 } from '@/api/base44Client';
+import { useQuery } from '@tanstack/react-query';
+import { 
+  Users, Calendar, DollarSign, TrendingUp, 
+  AlertTriangle, CheckCircle2, Clock, Settings
+} from 'lucide-react';
+
+function DashboardOverview() {
+  const { data: campers = [] } = useQuery({
+    queryKey: ['overview-campers'],
+    queryFn: () => base44.entities.Camper.list()
+  });
+
+  const { data: orders = [] } = useQuery({
+    queryKey: ['overview-orders'],
+    queryFn: () => base44.entities.Order.list()
+  });
+
+  const { data: registrations = [] } = useQuery({
+    queryKey: ['overview-registrations'],
+    queryFn: () => base44.entities.Registration.list()
+  });
+
+  const totalRevenue = orders.reduce((sum, o) => sum + (o.total || 0), 0);
+  const pendingMedical = campers.filter(c => !c.medical_form_complete).length;
+  const confirmedRegs = registrations.filter(r => r.status === 'confirmed').length;
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-2xl font-bold text-gray-900">Dashboard Overview</h1>
+      
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="border-0 shadow-md bg-gradient-to-br from-orange-500 to-amber-500 text-white">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-white/80 text-sm">Total Revenue</p>
+                <p className="text-3xl font-bold">${totalRevenue.toLocaleString()}</p>
+              </div>
+              <DollarSign className="w-10 h-10 text-white/20" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-0 shadow-md">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-gray-500 text-sm">Total Campers</p>
+                <p className="text-3xl font-bold text-gray-900">{campers.length}</p>
+              </div>
+              <div className="p-3 bg-blue-100 rounded-xl">
+                <Users className="w-6 h-6 text-blue-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-0 shadow-md">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-gray-500 text-sm">Confirmed</p>
+                <p className="text-3xl font-bold text-gray-900">{confirmedRegs}</p>
+              </div>
+              <div className="p-3 bg-emerald-100 rounded-xl">
+                <CheckCircle2 className="w-6 h-6 text-emerald-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-0 shadow-md">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-gray-500 text-sm">Pending Medical</p>
+                <p className="text-3xl font-bold text-gray-900">{pendingMedical}</p>
+              </div>
+              <div className="p-3 bg-amber-100 rounded-xl">
+                <AlertTriangle className="w-6 h-6 text-amber-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Quick Actions */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card className="border-0 shadow-md">
+          <CardHeader>
+            <CardTitle className="text-lg">Recent Registrations</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {registrations.slice(0, 5).map(reg => (
+              <div key={reg.id} className="flex items-center justify-between py-3 border-b last:border-0">
+                <div>
+                  <p className="font-medium">Registration #{reg.id.slice(-6)}</p>
+                  <p className="text-sm text-gray-500">{reg.parent_email}</p>
+                </div>
+                <span className={`px-2 py-1 rounded text-xs font-medium ${
+                  reg.status === 'confirmed' ? 'bg-emerald-100 text-emerald-700' :
+                  reg.status === 'pending' ? 'bg-amber-100 text-amber-700' :
+                  'bg-gray-100 text-gray-700'
+                }`}>
+                  {reg.status}
+                </span>
+              </div>
+            ))}
+            {registrations.length === 0 && (
+              <p className="text-gray-500 text-center py-4">No registrations yet</p>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="border-0 shadow-md">
+          <CardHeader>
+            <CardTitle className="text-lg">Alerts</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {pendingMedical > 0 && (
+              <div className="flex items-center gap-3 p-3 bg-amber-50 rounded-lg border border-amber-200">
+                <AlertTriangle className="w-5 h-5 text-amber-600" />
+                <div>
+                  <p className="font-medium text-amber-800">{pendingMedical} campers with pending medical forms</p>
+                  <p className="text-sm text-amber-600">Follow up with parents</p>
+                </div>
+              </div>
+            )}
+            {orders.filter(o => o.payment_status === 'failed').length > 0 && (
+              <div className="flex items-center gap-3 p-3 bg-red-50 rounded-lg border border-red-200">
+                <AlertTriangle className="w-5 h-5 text-red-600" />
+                <div>
+                  <p className="font-medium text-red-800">Failed payments require attention</p>
+                  <p className="text-sm text-red-600">Check financials</p>
+                </div>
+              </div>
+            )}
+            {pendingMedical === 0 && orders.filter(o => o.payment_status === 'failed').length === 0 && (
+              <div className="flex items-center gap-3 p-3 bg-emerald-50 rounded-lg border border-emerald-200">
+                <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                <div>
+                  <p className="font-medium text-emerald-800">All systems operational</p>
+                  <p className="text-sm text-emerald-600">No urgent alerts</p>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function SettingsPanel() {
+  return (
+    <div className="space-y-6">
+      <h1 className="text-2xl font-bold text-gray-900">Settings</h1>
+      
+      <Card className="border-0 shadow-md">
+        <CardHeader>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <Settings className="w-5 h-5" />
+            Organization Preferences
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="text-sm font-medium text-gray-700">Timezone</label>
+              <select className="mt-1 w-full border rounded-md px-3 py-2">
+                <option>Eastern Time (ET)</option>
+                <option>Central Time (CT)</option>
+                <option>Pacific Time (PT)</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-gray-700">Currency</label>
+              <select className="mt-1 w-full border rounded-md px-3 py-2">
+                <option>USD ($)</option>
+                <option>CAD ($)</option>
+                <option>EUR (€)</option>
+              </select>
+            </div>
+          </div>
+          <Button className="bg-orange-500 hover:bg-orange-600">Save Changes</Button>
+        </CardContent>
+      </Card>
+
+      <Card className="border-0 shadow-md">
+        <CardHeader>
+          <CardTitle className="text-lg">Integrations (Apps)</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {[
+              { name: 'QuickBooks', status: 'Not Connected', color: 'gray' },
+              { name: 'Mailchimp', status: 'Not Connected', color: 'gray' },
+              { name: 'Stripe', status: 'Connected', color: 'emerald' },
+              { name: 'Google Calendar', status: 'Not Connected', color: 'gray' }
+            ].map(app => (
+              <div key={app.name} className="flex items-center justify-between p-4 border rounded-lg">
+                <div>
+                  <p className="font-medium">{app.name}</p>
+                  <p className={`text-sm text-${app.color}-600`}>{app.status}</p>
+                </div>
+                <Button variant="outline" size="sm">
+                  {app.status === 'Connected' ? 'Manage' : 'Connect'}
+                </Button>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+export default function Admin() {
+  const [activeSection, setActiveSection] = useState('dashboard');
+
+  const renderContent = () => {
+    switch (activeSection) {
+      case 'dashboard': return <DashboardOverview />;
+      case 'activities': return <ActivitiesManager />;
+      case 'clients': return <ClientsManager />;
+      case 'staff': return <StaffManager />;
+      case 'discounts': return <DiscountsManager />;
+      case 'communities': return <CommunityManager />;
+      case 'analytics': return <AnalyticsDashboard />;
+      case 'reports': return <AnalyticsDashboard />;
+      case 'checkin': return <DailyCheckIn />;
+      case 'settings': return <SettingsPanel />;
+      default: return <DashboardOverview />;
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen bg-gray-50">
+      <AdminSidebar activeSection={activeSection} onNavigate={setActiveSection} />
+      <main className="flex-1 p-8 overflow-auto">
+        {renderContent()}
+      </main>
+    </div>
+  );
+}
