@@ -7,6 +7,7 @@ import DiscountsManager from '@/components/admin/DiscountsManager';
 import CommunityManager from '@/components/admin/CommunityManager';
 import DailyCheckIn from '@/components/admin/DailyCheckIn';
 import AnalyticsDashboard from '@/components/admin/AnalyticsDashboard';
+import MessagesManager from '@/components/admin/MessagesManager';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
@@ -257,6 +258,7 @@ export default function Admin() {
       case 'activities': return <ActivitiesManager />;
       case 'clients': return <ClientsManager />;
       case 'staff': return <StaffManager />;
+      case 'messages': return <MessagesManager />;
       case 'discounts': return <DiscountsManager />;
       case 'communities': return <CommunityManager />;
       case 'analytics': return <AnalyticsDashboard />;

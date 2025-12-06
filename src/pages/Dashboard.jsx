@@ -14,6 +14,7 @@ import ParentNotificationBanner from '@/components/dashboard/ParentNotificationB
 import PinDisplay from '@/components/dashboard/PinDisplay';
 import CamperCard from '@/components/dashboard/CamperCard';
 import CommunityFeed from '@/components/dashboard/CommunityFeed';
+import MessagingWidget from '@/components/dashboard/MessagingWidget';
 import { format, parseISO } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
@@ -23,6 +24,7 @@ export default function Dashboard() {
   const [highContrast, setHighContrast] = useState(false);
   const [language, setLanguage] = useState('en');
   const [userEmail, setUserEmail] = useState('');
+  const [userName, setUserName] = useState('');
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -30,6 +32,7 @@ export default function Dashboard() {
       try {
         const user = await base44.auth.me();
         setUserEmail(user.email);
+        setUserName(user.full_name || user.email);
       } catch (e) {
         // Not logged in
       }
@@ -350,13 +353,8 @@ export default function Dashboard() {
         </Tabs>
       </main>
 
-      {/* Chat Widget */}
-      <Button
-        className="fixed bottom-6 right-6 w-14 h-14 rounded-full shadow-lg bg-orange-500 hover:bg-orange-600"
-        size="icon"
-      >
-        <MessageCircle className="w-6 h-6" />
-      </Button>
+      {/* Messaging Widget */}
+      <MessagingWidget userEmail={userEmail} userName={userName} />
     </div>
   );
 }
