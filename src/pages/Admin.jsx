@@ -13,8 +13,10 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { 
   Users, Calendar, DollarSign, TrendingUp, 
-  AlertTriangle, CheckCircle2, Clock, Settings
+  AlertTriangle, CheckCircle2, Clock, Settings, Building2
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
 
 function DashboardOverview() {
   const { data: campers = [] } = useQuery({
@@ -230,6 +232,19 @@ function SettingsPanel() {
 
 export default function Admin() {
   const [activeSection, setActiveSection] = useState('dashboard');
+  const [currentOrg, setCurrentOrg] = React.useState(null);
+
+  React.useEffect(() => {
+    // Get organization from URL or default
+    const params = new URLSearchParams(window.location.search);
+    const orgId = params.get('org');
+    
+    if (orgId) {
+      base44.entities.Organization.filter({ id: orgId }).then(orgs => {
+        if (orgs.length > 0) setCurrentOrg(orgs[0]);
+      });
+    }
+  }, []);
 
   const renderContent = () => {
     switch (activeSection) {
@@ -251,6 +266,24 @@ export default function Admin() {
     <div className="flex min-h-screen bg-gray-50">
       <AdminSidebar activeSection={activeSection} onNavigate={setActiveSection} />
       <main className="flex-1 p-8 overflow-auto">
+        {currentOrg && (
+          <div className="mb-6 p-4 bg-gradient-to-r from-orange-500 to-amber-500 rounded-lg text-white">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Building2 className="w-6 h-6" />
+                <div>
+                  <p className="font-semibold">{currentOrg.name}</p>
+                  <p className="text-sm text-white/80">{currentOrg.subscription_plan} plan</p>
+                </div>
+              </div>
+              <Link to={createPageUrl('SuperAdmin')}>
+                <Button variant="ghost" size="sm" className="text-white hover:bg-white/20">
+                  ← Back to Platform
+                </Button>
+              </Link>
+            </div>
+          </div>
+        )}
         {renderContent()}
       </main>
     </div>
