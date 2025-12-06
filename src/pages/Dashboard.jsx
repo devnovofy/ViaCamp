@@ -1,0 +1,362 @@
+import React, { useState, useEffect } from 'react';
+import { base44 } from '@/api/base44Client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { 
+  Home, Users, CreditCard, Settings, MessageCircle, 
+  Download, Sun, Moon, Globe, ChevronRight, Plus,
+  FileText, Calendar
+} from 'lucide-react';
+import ParentNotificationBanner from '@/components/dashboard/ParentNotificationBanner';
+import PinDisplay from '@/components/dashboard/PinDisplay';
+import CamperCard from '@/components/dashboard/CamperCard';
+import CommunityFeed from '@/components/dashboard/CommunityFeed';
+import { format, parseISO } from 'date-fns';
+import { Link } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
+
+export default function Dashboard() {
+  const [activeTab, setActiveTab] = useState('home');
+  const [highContrast, setHighContrast] = useState(false);
+  const [language, setLanguage] = useState('en');
+  const [userEmail, setUserEmail] = useState('');
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    const loadUser = async () => {
+      try {
+        const user = await base44.auth.me();
+        setUserEmail(user.email);
+      } catch (e) {
+        // Not logged in
+      }
+    };
+    loadUser();
+  }, []);
+
+  const { data: campers = [] } = useQuery({
+    queryKey: ['campers', userEmail],
+    queryFn: () => base44.entities.Camper.filter({ parent_email: userEmail }),
+    enabled: !!userEmail
+  });
+
+  const { data: registrations = [] } = useQuery({
+    queryKey: ['registrations', userEmail],
+    queryFn: () => base44.entities.Registration.filter({ parent_email: userEmail }),
+    enabled: !!userEmail
+  });
+
+  const { data: orders = [] } = useQuery({
+    queryKey: ['orders', userEmail],
+    queryFn: () => base44.entities.Order.filter({ parent_email: userEmail }),
+    enabled: !!userEmail
+  });
+
+  const { data: payments = [] } = useQuery({
+    queryKey: ['payments', userEmail],
+    queryFn: () => base44.entities.Payment.filter({ parent_email: userEmail }),
+    enabled: !!userEmail
+  });
+
+  const { data: posts = [] } = useQuery({
+    queryKey: ['community-posts'],
+    queryFn: () => base44.entities.CommunityPost.list('-created_date', 20)
+  });
+
+  const { data: cards = [] } = useQuery({
+    queryKey: ['payment-cards', userEmail],
+    queryFn: () => base44.entities.PaymentCard.filter({ parent_email: userEmail }),
+    enabled: !!userEmail
+  });
+
+  const likeMutation = useMutation({
+    mutationFn: async (post) => {
+      const isLiked = post.liked_by?.includes(userEmail);
+      const newLikedBy = isLiked 
+        ? post.liked_by.filter(e => e !== userEmail)
+        : [...(post.liked_by || []), userEmail];
+      
+      await base44.entities.CommunityPost.update(post.id, {
+        liked_by: newLikedBy,
+        likes_count: newLikedBy.length
+      });
+    },
+    onSuccess: () => queryClient.invalidateQueries(['community-posts'])
+  });
+
+  // Build notifications
+  const notifications = [];
+  campers.forEach(camper => {
+    if (!camper.medical_form_complete) {
+      notifications.push({
+        type: 'medical',
+        message: `Action Required: Complete Medical Form for ${camper.first_name}`,
+        actionLabel: 'Complete Now',
+        actionLink: '#'
+      });
+    }
+  });
+
+  const failedPayments = payments.filter(p => p.status === 'failed');
+  if (failedPayments.length > 0) {
+    notifications.push({
+      type: 'payment',
+      message: 'Payment Failed. Please update your card.',
+      actionLabel: 'Update Card',
+      actionLink: '#financials'
+    });
+  }
+
+  // Get the pickup PIN from the first registration
+  const pickupPin = registrations[0]?.pickup_pin || '1234';
+
+  return (
+    <div className={`min-h-screen ${highContrast ? 'bg-black text-white' : 'bg-gray-50'}`}>
+      {/* Header */}
+      <header className={`${highContrast ? 'bg-black border-white/20' : 'bg-white'} border-b sticky top-0 z-50`}>
+        <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-gradient-to-br from-orange-500 to-amber-500 rounded-xl flex items-center justify-center">
+              <span className="text-white font-bold text-lg">C</span>
+            </div>
+            <span className={`font-bold text-xl ${highContrast ? 'text-white' : 'text-gray-900'}`}>
+              Parent Dashboard
+            </span>
+          </div>
+          
+          {/* Settings */}
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setHighContrast(!highContrast)}
+              className={highContrast ? 'text-white' : ''}
+            >
+              {highContrast ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setLanguage(language === 'en' ? 'fr' : 'en')}
+              className={highContrast ? 'text-white' : ''}
+            >
+              <Globe className="w-4 h-4 mr-1" />
+              {language.toUpperCase()}
+            </Button>
+            <Button variant="outline" size="sm">
+              <Download className="w-4 h-4 mr-2" />
+              Tax Receipt
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-4 py-6">
+        {/* Notifications */}
+        <div className="mb-6">
+          <ParentNotificationBanner notifications={notifications} />
+        </div>
+
+        {/* Tabs */}
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList className={`mb-6 ${highContrast ? 'bg-white/10' : ''}`}>
+            <TabsTrigger value="home" className="flex items-center gap-2">
+              <Home className="w-4 h-4" />
+              Home
+            </TabsTrigger>
+            <TabsTrigger value="community" className="flex items-center gap-2">
+              <MessageCircle className="w-4 h-4" />
+              Community
+            </TabsTrigger>
+            <TabsTrigger value="financials" className="flex items-center gap-2">
+              <CreditCard className="w-4 h-4" />
+              Financials
+            </TabsTrigger>
+          </TabsList>
+
+          {/* HOME TAB */}
+          <TabsContent value="home" className="space-y-6">
+            {/* PIN Display */}
+            <PinDisplay pin={pickupPin} />
+
+            {/* My Campers */}
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className={`text-xl font-bold ${highContrast ? 'text-white' : 'text-gray-900'}`}>
+                  My Campers
+                </h2>
+                <Link to={createPageUrl('Registration')}>
+                  <Button size="sm" className="bg-orange-500 hover:bg-orange-600">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Camper
+                  </Button>
+                </Link>
+              </div>
+              
+              {campers.length === 0 ? (
+                <Card className="border-0 shadow-md">
+                  <CardContent className="p-8 text-center">
+                    <Users className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                    <p className="text-gray-500 mb-4">No campers registered yet</p>
+                    <Link to={createPageUrl('Registration')}>
+                      <Button className="bg-orange-500 hover:bg-orange-600">
+                        Start Registration
+                      </Button>
+                    </Link>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {campers.map(camper => (
+                    <CamperCard 
+                      key={camper.id} 
+                      camper={camper} 
+                      onEdit={(c) => console.log('Edit', c)}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Upcoming Sessions */}
+            <Card className={`border-0 shadow-md ${highContrast ? 'bg-white/5' : ''}`}>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Calendar className="w-5 h-5 text-orange-500" />
+                  Upcoming Sessions
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {registrations.length === 0 ? (
+                  <p className="text-gray-500 text-center py-4">No upcoming sessions</p>
+                ) : (
+                  <div className="space-y-3">
+                    {registrations.slice(0, 3).map(reg => (
+                      <div key={reg.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                        <div>
+                          <p className="font-medium">Session</p>
+                          <p className="text-sm text-gray-500">
+                            {reg.status === 'confirmed' ? 'Confirmed' : 'Pending'}
+                          </p>
+                        </div>
+                        <Badge variant={reg.status === 'confirmed' ? 'default' : 'secondary'}>
+                          {reg.status}
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* COMMUNITY TAB */}
+          <TabsContent value="community">
+            <CommunityFeed 
+              posts={posts}
+              currentUserEmail={userEmail}
+              onLike={(post) => likeMutation.mutate(post)}
+            />
+          </TabsContent>
+
+          {/* FINANCIALS TAB */}
+          <TabsContent value="financials" className="space-y-6">
+            {/* Payment Methods */}
+            <Card className="border-0 shadow-md">
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="flex items-center gap-2">
+                    <CreditCard className="w-5 h-5 text-slate-500" />
+                    Payment Methods
+                  </CardTitle>
+                  <Button size="sm" variant="outline">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Card
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {cards.length === 0 ? (
+                  <p className="text-gray-500 text-center py-4">No payment methods saved</p>
+                ) : (
+                  <div className="space-y-3">
+                    {cards.map(card => (
+                      <div key={card.id} className="flex items-center justify-between p-4 border rounded-lg">
+                        <div className="flex items-center gap-3">
+                          <div className="w-12 h-8 bg-gradient-to-r from-slate-700 to-slate-600 rounded flex items-center justify-center text-white text-xs font-bold">
+                            {card.card_brand?.toUpperCase() || 'CARD'}
+                          </div>
+                          <div>
+                            <p className="font-medium">•••• {card.card_last_four}</p>
+                            <p className="text-sm text-gray-500">
+                              Expires {card.expiry_month}/{card.expiry_year}
+                            </p>
+                          </div>
+                        </div>
+                        {card.is_default && (
+                          <Badge className="bg-emerald-100 text-emerald-700">Default</Badge>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Invoice History */}
+            <Card className="border-0 shadow-md">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-slate-500" />
+                  Invoice History
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {payments.length === 0 ? (
+                  <p className="text-gray-500 text-center py-4">No invoices yet</p>
+                ) : (
+                  <div className="space-y-3">
+                    {payments.map(payment => (
+                      <div key={payment.id} className="flex items-center justify-between p-4 border rounded-lg">
+                        <div>
+                          <p className="font-medium">
+                            ${payment.amount?.toFixed(2)}
+                          </p>
+                          <p className="text-sm text-gray-500">
+                            {payment.payment_date ? format(parseISO(payment.payment_date), 'MMM d, yyyy') : 'Pending'}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <Badge 
+                            variant={payment.status === 'success' ? 'default' : 'secondary'}
+                            className={payment.status === 'failed' ? 'bg-red-100 text-red-700' : ''}
+                          >
+                            {payment.status}
+                          </Badge>
+                          <Button variant="ghost" size="sm">
+                            <Download className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </main>
+
+      {/* Chat Widget */}
+      <Button
+        className="fixed bottom-6 right-6 w-14 h-14 rounded-full shadow-lg bg-orange-500 hover:bg-orange-600"
+        size="icon"
+      >
+        <MessageCircle className="w-6 h-6" />
+      </Button>
+    </div>
+  );
+}
