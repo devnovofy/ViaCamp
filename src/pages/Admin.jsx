@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
+import OnboardingWizard from '@/components/onboarding/OnboardingWizard';
 
 function DashboardOverview() {
   const { data: campers = [] } = useQuery({
@@ -233,6 +234,7 @@ function SettingsPanel() {
 export default function Admin() {
   const [activeSection, setActiveSection] = useState('dashboard');
   const [currentOrg, setCurrentOrg] = React.useState(null);
+  const [showOnboarding, setShowOnboarding] = React.useState(false);
 
   React.useEffect(() => {
     // Get organization from URL or default
@@ -241,7 +243,10 @@ export default function Admin() {
     
     if (orgId) {
       base44.entities.Organization.filter({ id: orgId }).then(orgs => {
-        if (orgs.length > 0) setCurrentOrg(orgs[0]);
+        if (orgs.length > 0) {
+          setCurrentOrg(orgs[0]);
+          setShowOnboarding(!orgs[0].onboarding_completed);
+        }
       });
     }
   }, []);
@@ -261,6 +266,16 @@ export default function Admin() {
       default: return <DashboardOverview />;
     }
   };
+
+  // Show onboarding if not completed
+  if (showOnboarding && currentOrg) {
+    return (
+      <OnboardingWizard 
+        organization={currentOrg}
+        onComplete={() => setShowOnboarding(false)}
+      />
+    );
+  }
 
   return (
     <div className="flex min-h-screen bg-gray-50">
