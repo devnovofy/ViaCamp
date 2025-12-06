@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   Table, TableBody, TableCell, TableHead, 
@@ -15,6 +16,7 @@ import {
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
 } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
   Plus, Edit2, Percent, Calendar, Mail, 
   Trash2, Clock, CheckCircle2
@@ -24,7 +26,6 @@ import { format, parseISO } from 'date-fns';
 export default function DiscountsManager() {
   const [activeTab, setActiveTab] = useState('discounts');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState(null);
   const [emailTemplateOpen, setEmailTemplateOpen] = useState(false);
   const queryClient = useQueryClient();
 
@@ -33,9 +34,14 @@ export default function DiscountsManager() {
     queryFn: () => base44.entities.Discount.list()
   });
 
-  const { data: installmentPlans = [] } = useQuery({
-    queryKey: ['admin-installment-plans'],
-    queryFn: () => base44.entities.InstallmentPlan.list()
+  const { data: sessions = [] } = useQuery({
+    queryKey: ['discount-sessions'],
+    queryFn: () => base44.entities.CampSession.list()
+  });
+
+  const { data: merchandise = [] } = useQuery({
+    queryKey: ['discount-merchandise'],
+    queryFn: () => base44.entities.Merchandise.list()
   });
 
   const [discountForm, setDiscountForm] = useState({
@@ -44,22 +50,17 @@ export default function DiscountsManager() {
     type: 'percentage',
     value: '',
     applies_to: 'all',
+    applies_to_session_ids: [],
+    applies_to_merchandise_ids: [],
+    applies_to_session_types: [],
+    auto_apply: false,
     valid_from: '',
     valid_until: '',
     max_uses: ''
   });
 
   const [emailTemplate, setEmailTemplate] = useState(
-    `Dear {parent_name},
-
-We were unable to process your scheduled payment of {amount} for your camp registration.
-
-Please update your payment method in your parent dashboard to avoid any interruption to your camper's registration.
-
-If you have any questions, please don't hesitate to contact us.
-
-Thank you,
-Camp Team`
+    `Dear {parent_name},\n\nWe were unable to process your scheduled payment of {amount} for your camp registration.\n\nPlease update your payment method in your parent dashboard to avoid any interruption to your camper's registration.\n\nIf you have any questions, please don't hesitate to contact us.\n\nThank you,\nCamp Team`
   );
 
   const createDiscountMutation = useMutation({
@@ -67,8 +68,26 @@ Camp Team`
     onSuccess: () => {
       queryClient.invalidateQueries(['admin-discounts']);
       setIsDialogOpen(false);
+      resetForm();
     }
   });
+
+  const resetForm = () => {
+    setDiscountForm({
+      code: '',
+      name: '',
+      type: 'percentage',
+      value: '',
+      applies_to: 'all',
+      applies_to_session_ids: [],
+      applies_to_merchandise_ids: [],
+      applies_to_session_types: [],
+      auto_apply: false,
+      valid_from: '',
+      valid_until: '',
+      max_uses: ''
+    });
+  };
 
   const handleSubmitDiscount = () => {
     createDiscountMutation.mutate({
@@ -118,10 +137,9 @@ Camp Team`
                     <TableHead>Name</TableHead>
                     <TableHead>Type</TableHead>
                     <TableHead>Value</TableHead>
+                    <TableHead>Applies To</TableHead>
                     <TableHead>Usage</TableHead>
-                    <TableHead>Valid Until</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead className="w-20"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -143,20 +161,20 @@ Camp Team`
                         {discount.type === 'percentage' ? `${discount.value}%` : `$${discount.value}`}
                       </TableCell>
                       <TableCell>
-                        {discount.times_used || 0} / {discount.max_uses || '∞'}
+                        <div className="flex flex-col gap-1">
+                          <span className="text-sm capitalize">{discount.applies_to}</span>
+                          {discount.auto_apply && (
+                            <Badge className="bg-emerald-100 text-emerald-700 w-fit">Auto</Badge>
+                          )}
+                        </div>
                       </TableCell>
-                      <TableCell className="text-gray-500">
-                        {discount.valid_until ? format(parseISO(discount.valid_until), 'MMM d, yyyy') : 'No limit'}
+                      <TableCell>
+                        {discount.times_used || 0} / {discount.max_uses || '∞'}
                       </TableCell>
                       <TableCell>
                         <Badge variant={discount.is_active ? 'default' : 'secondary'}>
                           {discount.is_active ? 'Active' : 'Inactive'}
                         </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Button variant="ghost" size="icon">
-                          <Edit2 className="w-4 h-4" />
-                        </Button>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -174,7 +192,6 @@ Camp Team`
         </TabsContent>
 
         <TabsContent value="installments" className="space-y-4">
-          {/* Installment Plans Info */}
           <Card className="border-0 shadow-md">
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
@@ -213,7 +230,6 @@ Camp Team`
             </CardContent>
           </Card>
 
-          {/* Email Template */}
           <Card className="border-0 shadow-md">
             <CardHeader>
               <div className="flex items-center justify-between">
@@ -243,14 +259,14 @@ Camp Team`
 
       {/* Add Discount Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Create Discount Code</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Code</Label>
+                <Label>Code *</Label>
                 <Input
                   placeholder="SUMMER2025"
                   value={discountForm.code}
@@ -258,7 +274,7 @@ Camp Team`
                 />
               </div>
               <div className="space-y-2">
-                <Label>Name</Label>
+                <Label>Name *</Label>
                 <Input
                   placeholder="Summer Early Bird"
                   value={discountForm.name}
@@ -266,21 +282,23 @@ Camp Team`
                 />
               </div>
             </div>
+            
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Type</Label>
-                <select
-                  className="w-full border rounded-md px-3 py-2"
-                  value={discountForm.type}
-                  onChange={(e) => setDiscountForm({ ...discountForm, type: e.target.value })}
-                >
-                  <option value="percentage">Percentage (%)</option>
-                  <option value="fixed_amount">Fixed Amount ($)</option>
-                  <option value="sibling">Sibling Discount</option>
-                </select>
+                <Select value={discountForm.type} onValueChange={(v) => setDiscountForm({ ...discountForm, type: v })}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="percentage">Percentage (%)</SelectItem>
+                    <SelectItem value="fixed_amount">Fixed Amount ($)</SelectItem>
+                    <SelectItem value="sibling">Sibling Discount</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-2">
-                <Label>Value</Label>
+                <Label>Value *</Label>
                 <Input
                   type="number"
                   placeholder={discountForm.type === 'percentage' ? '15' : '50'}
@@ -289,6 +307,93 @@ Camp Team`
                 />
               </div>
             </div>
+
+            <div className="space-y-2">
+              <Label>Applies To</Label>
+              <Select value={discountForm.applies_to} onValueChange={(v) => setDiscountForm({ ...discountForm, applies_to: v })}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Items</SelectItem>
+                  <SelectItem value="sessions">Sessions Only</SelectItem>
+                  <SelectItem value="merchandise">Merchandise Only</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {discountForm.applies_to === 'sessions' && (
+              <div className="space-y-2">
+                <Label>Specific Sessions (Optional)</Label>
+                <div className="border rounded-lg p-4 space-y-2 max-h-48 overflow-y-auto">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Checkbox
+                      checked={discountForm.applies_to_session_ids.length === 0}
+                      onCheckedChange={(checked) => {
+                        if (checked) setDiscountForm({ ...discountForm, applies_to_session_ids: [] });
+                      }}
+                    />
+                    <Label className="font-normal">All Sessions</Label>
+                  </div>
+                  {sessions.map(session => (
+                    <div key={session.id} className="flex items-center gap-2">
+                      <Checkbox
+                        checked={discountForm.applies_to_session_ids.includes(session.id)}
+                        onCheckedChange={(checked) => {
+                          if (checked) {
+                            setDiscountForm({ ...discountForm, applies_to_session_ids: [...discountForm.applies_to_session_ids, session.id] });
+                          } else {
+                            setDiscountForm({ ...discountForm, applies_to_session_ids: discountForm.applies_to_session_ids.filter(id => id !== session.id) });
+                          }
+                        }}
+                      />
+                      <Label className="font-normal">{session.name} - ${session.price}</Label>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {discountForm.applies_to === 'merchandise' && (
+              <div className="space-y-2">
+                <Label>Specific Merchandise (Optional)</Label>
+                <div className="border rounded-lg p-4 space-y-2 max-h-48 overflow-y-auto">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Checkbox
+                      checked={discountForm.applies_to_merchandise_ids.length === 0}
+                      onCheckedChange={(checked) => {
+                        if (checked) setDiscountForm({ ...discountForm, applies_to_merchandise_ids: [] });
+                      }}
+                    />
+                    <Label className="font-normal">All Merchandise</Label>
+                  </div>
+                  {merchandise.map(item => (
+                    <div key={item.id} className="flex items-center gap-2">
+                      <Checkbox
+                        checked={discountForm.applies_to_merchandise_ids.includes(item.id)}
+                        onCheckedChange={(checked) => {
+                          if (checked) {
+                            setDiscountForm({ ...discountForm, applies_to_merchandise_ids: [...discountForm.applies_to_merchandise_ids, item.id] });
+                          } else {
+                            setDiscountForm({ ...discountForm, applies_to_merchandise_ids: discountForm.applies_to_merchandise_ids.filter(id => id !== item.id) });
+                          }
+                        }}
+                      />
+                      <Label className="font-normal">{item.name} - ${item.price}</Label>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2">
+              <Checkbox
+                checked={discountForm.auto_apply}
+                onCheckedChange={(checked) => setDiscountForm({ ...discountForm, auto_apply: checked })}
+              />
+              <Label className="font-normal">Auto-apply (no code needed)</Label>
+            </div>
+
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Valid From</Label>
@@ -307,11 +412,12 @@ Camp Team`
                 />
               </div>
             </div>
+
             <div className="space-y-2">
-              <Label>Max Uses (leave empty for unlimited)</Label>
+              <Label>Max Uses</Label>
               <Input
                 type="number"
-                placeholder="100"
+                placeholder="Leave empty for unlimited"
                 value={discountForm.max_uses}
                 onChange={(e) => setDiscountForm({ ...discountForm, max_uses: e.target.value })}
               />
@@ -323,6 +429,7 @@ Camp Team`
             </Button>
             <Button 
               onClick={handleSubmitDiscount}
+              disabled={!discountForm.code || !discountForm.name || !discountForm.value}
               className="bg-orange-500 hover:bg-orange-600"
             >
               Create Discount

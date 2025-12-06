@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
   Table, TableBody, TableCell, TableHead, 
@@ -16,7 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { 
   Plus, Edit2, UserCog, Shield, Eye, 
-  FileText, CheckCircle2, AlertCircle
+  FileText, CheckCircle2, AlertCircle, MapPin
 } from 'lucide-react';
 
 export default function StaffManager() {
@@ -27,8 +28,8 @@ export default function StaffManager() {
     first_name: '',
     last_name: '',
     role: 'counselor',
-    phone: '',
-    location_id: ''
+    location_ids: [],
+    phone: ''
   });
   const queryClient = useQueryClient();
 
@@ -66,8 +67,8 @@ export default function StaffManager() {
       first_name: '',
       last_name: '',
       role: 'counselor',
-      phone: '',
-      location_id: ''
+      location_ids: [],
+      phone: ''
     });
     setEditingStaff(null);
   };
@@ -79,8 +80,8 @@ export default function StaffManager() {
       first_name: member.first_name,
       last_name: member.last_name,
       role: member.role,
-      phone: member.phone || '',
-      location_id: member.location_id || ''
+      location_ids: member.location_ids || [],
+      phone: member.phone || ''
     });
     setIsDialogOpen(true);
   };
@@ -97,6 +98,7 @@ export default function StaffManager() {
     switch (role) {
       case 'admin': return <Shield className="w-4 h-4" />;
       case 'director': return <UserCog className="w-4 h-4" />;
+      case 'location_manager': return <MapPin className="w-4 h-4" />;
       default: return <Eye className="w-4 h-4" />;
     }
   };
@@ -104,16 +106,19 @@ export default function StaffManager() {
   const getRoleBadge = (role) => {
     switch (role) {
       case 'admin':
-        return <Badge className="bg-purple-100 text-purple-700">{getRoleIcon(role)} Admin</Badge>;
+        return <Badge className="bg-purple-100 text-purple-700 flex items-center gap-1">{getRoleIcon(role)} Admin</Badge>;
       case 'director':
-        return <Badge className="bg-blue-100 text-blue-700">{getRoleIcon(role)} Director</Badge>;
+        return <Badge className="bg-blue-100 text-blue-700 flex items-center gap-1">{getRoleIcon(role)} Director</Badge>;
+      case 'location_manager':
+        return <Badge className="bg-emerald-100 text-emerald-700 flex items-center gap-1">{getRoleIcon(role)} Location Manager</Badge>;
       default:
-        return <Badge variant="secondary">{getRoleIcon(role)} Counselor</Badge>;
+        return <Badge variant="secondary" className="flex items-center gap-1">{getRoleIcon(role)} Counselor</Badge>;
     }
   };
 
-  const getLocationName = (id) => {
-    return locations.find(l => l.id === id)?.name || 'All Locations';
+  const getLocationNames = (locationIds) => {
+    if (!locationIds || locationIds.length === 0) return 'All Locations';
+    return locationIds.map(id => locations.find(l => l.id === id)?.name).filter(Boolean).join(', ');
   };
 
   return (
@@ -136,14 +141,18 @@ export default function StaffManager() {
       <Card className="border-0 shadow-sm bg-slate-50">
         <CardContent className="p-4">
           <h3 className="text-sm font-semibold text-slate-700 mb-3">Role Permissions</h3>
-          <div className="grid grid-cols-3 gap-4 text-sm">
+          <div className="grid grid-cols-4 gap-4 text-sm">
             <div className="flex items-start gap-2">
               <Badge className="bg-purple-100 text-purple-700">Admin</Badge>
-              <span className="text-slate-600">Full access, refunds, settings</span>
+              <span className="text-slate-600">Full access to everything</span>
             </div>
             <div className="flex items-start gap-2">
               <Badge className="bg-blue-100 text-blue-700">Director</Badge>
               <span className="text-slate-600">Edit clients, view reports</span>
+            </div>
+            <div className="flex items-start gap-2">
+              <Badge className="bg-emerald-100 text-emerald-700">Location Manager</Badge>
+              <span className="text-slate-600">Manage assigned locations</span>
             </div>
             <div className="flex items-start gap-2">
               <Badge variant="secondary">Counselor</Badge>
@@ -161,7 +170,7 @@ export default function StaffManager() {
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead>Role</TableHead>
-                <TableHead>Location</TableHead>
+                <TableHead>Location Access</TableHead>
                 <TableHead>Contract</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="w-20"></TableHead>
@@ -175,7 +184,9 @@ export default function StaffManager() {
                   </TableCell>
                   <TableCell className="text-gray-500">{member.email}</TableCell>
                   <TableCell>{getRoleBadge(member.role)}</TableCell>
-                  <TableCell>{getLocationName(member.location_id)}</TableCell>
+                  <TableCell className="text-sm text-gray-600">
+                    {getLocationNames(member.location_ids)}
+                  </TableCell>
                   <TableCell>
                     {member.contract_signed ? (
                       <Badge className="bg-emerald-100 text-emerald-700">
@@ -215,7 +226,7 @@ export default function StaffManager() {
 
       {/* Add/Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>
               {editingStaff ? 'Edit Staff Member' : 'Add Staff Member'}
@@ -253,40 +264,55 @@ export default function StaffManager() {
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Role</Label>
-                <Select
-                  value={formData.role}
-                  onValueChange={(v) => setFormData({ ...formData, role: v })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="counselor">Counselor (View Only)</SelectItem>
-                    <SelectItem value="director">Director (Edit/View)</SelectItem>
-                    <SelectItem value="admin">Admin (Full Access)</SelectItem>
-                  </SelectContent>
-                </Select>
+            <div className="space-y-2">
+              <Label>Role</Label>
+              <Select
+                value={formData.role}
+                onValueChange={(v) => setFormData({ ...formData, role: v })}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="counselor">Counselor (View Only)</SelectItem>
+                  <SelectItem value="location_manager">Location Manager (Manage Locations)</SelectItem>
+                  <SelectItem value="director">Director (Edit/View)</SelectItem>
+                  <SelectItem value="admin">Admin (Full Access)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Location Access</Label>
+              <div className="border rounded-lg p-4 space-y-2 max-h-48 overflow-y-auto">
+                <div className="flex items-center gap-2 mb-2">
+                  <Checkbox
+                    checked={formData.location_ids.length === 0}
+                    onCheckedChange={(checked) => {
+                      if (checked) setFormData({ ...formData, location_ids: [] });
+                    }}
+                  />
+                  <Label className="font-normal">All Locations (Full Access)</Label>
+                </div>
+                {locations.map(loc => (
+                  <div key={loc.id} className="flex items-center gap-2">
+                    <Checkbox
+                      checked={formData.location_ids.includes(loc.id)}
+                      onCheckedChange={(checked) => {
+                        if (checked) {
+                          setFormData({ ...formData, location_ids: [...formData.location_ids, loc.id] });
+                        } else {
+                          setFormData({ ...formData, location_ids: formData.location_ids.filter(id => id !== loc.id) });
+                        }
+                      }}
+                    />
+                    <Label className="font-normal">{loc.name}</Label>
+                  </div>
+                ))}
               </div>
-              <div className="space-y-2">
-                <Label>Location</Label>
-                <Select
-                  value={formData.location_id}
-                  onValueChange={(v) => setFormData({ ...formData, location_id: v })}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="All Locations" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={null}>All Locations</SelectItem>
-                    {locations.map(loc => (
-                      <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              <p className="text-sm text-gray-500">
+                Leave "All Locations" checked for full access, or select specific locations to restrict access
+              </p>
             </div>
           </div>
           <DialogFooter>
