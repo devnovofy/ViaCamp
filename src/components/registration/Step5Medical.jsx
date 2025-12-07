@@ -4,10 +4,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useRegistration } from './RegistrationContext';
-import { Plus, Trash2, ArrowRight, ArrowLeft, AlertTriangle, Shield, Clock, UserCheck } from 'lucide-react';
+import { Plus, Trash2, ArrowRight, ArrowLeft, AlertTriangle, Shield, Clock, UserCheck, Pill, FileText } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
+import { base44 } from '@/api/base44Client';
 
 export default function Step5Medical() {
   const { registrationData, updateData, nextStep, prevStep } = useRegistration();
@@ -15,8 +18,24 @@ export default function Step5Medical() {
     const initial = {};
     registrationData.campers.forEach(c => {
       initial[c.id] = {
-        allergies: c.allergies || '',
-        medicalNotes: c.medicalNotes || '',
+        medicalConditions: c.medicalConditions || [],
+        foodAllergies: c.foodAllergies || [],
+        environmentalAllergies: c.environmentalAllergies || [],
+        medicationAllergies: c.medicationAllergies || [],
+        medications: c.medications || [],
+        emergencyContacts: c.emergencyContacts || [{ name: '', relationship: '', phone: '', is_primary: true }],
+        doctorName: c.doctorName || '',
+        doctorPhone: c.doctorPhone || '',
+        doctorClinic: c.doctorClinic || '',
+        insuranceProvider: c.insuranceProvider || '',
+        insurancePolicy: c.insurancePolicy || '',
+        insuranceGroup: c.insuranceGroup || '',
+        dietaryRestrictions: c.dietaryRestrictions || [],
+        specialNeeds: c.specialNeeds || '',
+        immunizationsCurrent: c.immunizationsCurrent || false,
+        consentToTreat: c.consentToTreat || false,
+        lastTetanusDate: c.lastTetanusDate || '',
+        additionalNotes: c.additionalNotes || '',
         authorizedPickups: c.authorizedPickups || [{ name: '', phone: '', relation: '' }],
         skipped: registrationData.medicalSkipped?.[c.id] || false
       };
@@ -65,13 +84,11 @@ export default function Step5Medical() {
     updateCamperData('skipped', !activeData.skipped);
   };
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     // Update campers with medical data
     const updatedCampers = campers.map(c => ({
       ...c,
-      allergies: camperData[c.id].allergies,
-      medicalNotes: camperData[c.id].medicalNotes,
-      authorizedPickups: camperData[c.id].authorizedPickups,
+      ...camperData[c.id],
       medicalFormComplete: !camperData[c.id].skipped
     }));
 
@@ -84,6 +101,7 @@ export default function Step5Medical() {
       campers: updatedCampers,
       medicalSkipped 
     });
+    
     nextStep();
   };
 
@@ -158,39 +176,232 @@ export default function Step5Medical() {
           </CardContent>
         </Card>
 
-        {/* Medical Info (conditionally shown) */}
+        {/* Comprehensive Health Form */}
         <AnimatePresence>
           {!activeData.skipped && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
+              className="space-y-4"
             >
+              {/* Allergies */}
               <Card className="border-0 shadow-lg">
-                <CardHeader className="bg-gradient-to-r from-rose-50 to-orange-50 py-4">
+                <CardHeader className="bg-gradient-to-r from-red-50 to-rose-50 py-4">
                   <CardTitle className="text-lg flex items-center gap-2">
-                    <AlertTriangle className="w-5 h-5 text-rose-500" />
-                    Medical Information for {activeCamper.firstName}
+                    <AlertTriangle className="w-5 h-5 text-red-500" />
+                    Allergies
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-6 space-y-4">
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium">Allergies</Label>
+                    <Label>Food Allergies</Label>
                     <Textarea
-                      placeholder="List any food, environmental, or medication allergies..."
-                      value={activeData.allergies}
-                      onChange={(e) => updateCamperData('allergies', e.target.value)}
-                      className="h-24"
+                      placeholder="e.g., Peanuts, Tree nuts, Dairy, Eggs..."
+                      value={activeData.foodAllergies.join(', ')}
+                      onChange={(e) => updateCamperData('foodAllergies', e.target.value.split(',').map(s => s.trim()).filter(Boolean))}
+                      className="h-20"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium">Medical Notes / Requirements</Label>
+                    <Label>Environmental Allergies</Label>
                     <Textarea
-                      placeholder="Any medications, conditions, or special requirements we should know about..."
-                      value={activeData.medicalNotes}
-                      onChange={(e) => updateCamperData('medicalNotes', e.target.value)}
-                      className="h-24"
+                      placeholder="e.g., Pollen, Bee stings, Poison ivy..."
+                      value={activeData.environmentalAllergies.join(', ')}
+                      onChange={(e) => updateCamperData('environmentalAllergies', e.target.value.split(',').map(s => s.trim()).filter(Boolean))}
+                      className="h-20"
                     />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Medication Allergies</Label>
+                    <Textarea
+                      placeholder="e.g., Penicillin, Aspirin..."
+                      value={activeData.medicationAllergies.join(', ')}
+                      onChange={(e) => updateCamperData('medicationAllergies', e.target.value.split(',').map(s => s.trim()).filter(Boolean))}
+                      className="h-20"
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Medical Conditions */}
+              <Card className="border-0 shadow-lg">
+                <CardHeader className="bg-gradient-to-r from-purple-50 to-indigo-50 py-4">
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <FileText className="w-5 h-5 text-purple-500" />
+                    Medical Conditions
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-6 space-y-2">
+                  <Textarea
+                    placeholder="e.g., Asthma, Diabetes, Epilepsy... (comma separated)"
+                    value={activeData.medicalConditions.join(', ')}
+                    onChange={(e) => updateCamperData('medicalConditions', e.target.value.split(',').map(s => s.trim()).filter(Boolean))}
+                    className="h-20"
+                  />
+                </CardContent>
+              </Card>
+
+              {/* Medications */}
+              <Card className="border-0 shadow-lg">
+                <CardHeader className="bg-gradient-to-r from-blue-50 to-cyan-50 py-4">
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Pill className="w-5 h-5 text-blue-500" />
+                    Current Medications
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-6">
+                  {activeData.medications.map((med, idx) => (
+                    <div key={idx} className="grid grid-cols-2 gap-3 mb-3 p-3 bg-gray-50 rounded">
+                      <Input placeholder="Medication name" value={med.name || ''} 
+                        onChange={(e) => {
+                          const meds = [...activeData.medications];
+                          meds[idx] = { ...meds[idx], name: e.target.value };
+                          updateCamperData('medications', meds);
+                        }} />
+                      <Input placeholder="Dosage" value={med.dosage || ''} 
+                        onChange={(e) => {
+                          const meds = [...activeData.medications];
+                          meds[idx] = { ...meds[idx], dosage: e.target.value };
+                          updateCamperData('medications', meds);
+                        }} />
+                      <Input placeholder="Frequency" value={med.frequency || ''} 
+                        onChange={(e) => {
+                          const meds = [...activeData.medications];
+                          meds[idx] = { ...meds[idx], frequency: e.target.value };
+                          updateCamperData('medications', meds);
+                        }} />
+                      <div className="flex gap-2">
+                        <Input placeholder="Instructions" value={med.instructions || ''} 
+                          onChange={(e) => {
+                            const meds = [...activeData.medications];
+                            meds[idx] = { ...meds[idx], instructions: e.target.value };
+                            updateCamperData('medications', meds);
+                          }} className="flex-1" />
+                        <Button variant="ghost" size="icon" onClick={() => {
+                          updateCamperData('medications', activeData.medications.filter((_, i) => i !== idx));
+                        }}>
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                  <Button variant="outline" size="sm" onClick={() => 
+                    updateCamperData('medications', [...activeData.medications, { name: '', dosage: '', frequency: '', instructions: '' }])
+                  }>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Medication
+                  </Button>
+                </CardContent>
+              </Card>
+
+              {/* Emergency Contacts */}
+              <Card className="border-0 shadow-lg">
+                <CardHeader className="bg-gradient-to-r from-orange-50 to-amber-50 py-4">
+                  <CardTitle className="text-lg">Emergency Contacts</CardTitle>
+                </CardHeader>
+                <CardContent className="p-6">
+                  {activeData.emergencyContacts.map((contact, idx) => (
+                    <div key={idx} className="grid grid-cols-3 gap-3 mb-3 p-3 bg-gray-50 rounded">
+                      <Input placeholder="Name" value={contact.name || ''} 
+                        onChange={(e) => {
+                          const contacts = [...activeData.emergencyContacts];
+                          contacts[idx] = { ...contacts[idx], name: e.target.value };
+                          updateCamperData('emergencyContacts', contacts);
+                        }} />
+                      <Input placeholder="Relationship" value={contact.relationship || ''} 
+                        onChange={(e) => {
+                          const contacts = [...activeData.emergencyContacts];
+                          contacts[idx] = { ...contacts[idx], relationship: e.target.value };
+                          updateCamperData('emergencyContacts', contacts);
+                        }} />
+                      <div className="flex gap-2">
+                        <Input placeholder="Phone" value={contact.phone || ''} 
+                          onChange={(e) => {
+                            const contacts = [...activeData.emergencyContacts];
+                            contacts[idx] = { ...contacts[idx], phone: e.target.value };
+                            updateCamperData('emergencyContacts', contacts);
+                          }} className="flex-1" />
+                        {activeData.emergencyContacts.length > 1 && (
+                          <Button variant="ghost" size="icon" onClick={() => {
+                            updateCamperData('emergencyContacts', activeData.emergencyContacts.filter((_, i) => i !== idx));
+                          }}>
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                  <Button variant="outline" size="sm" onClick={() => 
+                    updateCamperData('emergencyContacts', [...activeData.emergencyContacts, { name: '', relationship: '', phone: '', is_primary: false }])
+                  }>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Contact
+                  </Button>
+                </CardContent>
+              </Card>
+
+              {/* Doctor & Insurance */}
+              <div className="grid grid-cols-2 gap-4">
+                <Card className="border-0 shadow-lg">
+                  <CardHeader className="py-4">
+                    <CardTitle className="text-base">Family Doctor</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <Input placeholder="Doctor name" value={activeData.doctorName} 
+                      onChange={(e) => updateCamperData('doctorName', e.target.value)} />
+                    <Input placeholder="Clinic name" value={activeData.doctorClinic} 
+                      onChange={(e) => updateCamperData('doctorClinic', e.target.value)} />
+                    <Input placeholder="Phone" value={activeData.doctorPhone} 
+                      onChange={(e) => updateCamperData('doctorPhone', e.target.value)} />
+                  </CardContent>
+                </Card>
+                <Card className="border-0 shadow-lg">
+                  <CardHeader className="py-4">
+                    <CardTitle className="text-base">Insurance</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <Input placeholder="Provider" value={activeData.insuranceProvider} 
+                      onChange={(e) => updateCamperData('insuranceProvider', e.target.value)} />
+                    <Input placeholder="Policy number" value={activeData.insurancePolicy} 
+                      onChange={(e) => updateCamperData('insurancePolicy', e.target.value)} />
+                    <Input placeholder="Group number" value={activeData.insuranceGroup} 
+                      onChange={(e) => updateCamperData('insuranceGroup', e.target.value)} />
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Additional Info */}
+              <Card className="border-0 shadow-lg">
+                <CardHeader className="py-4">
+                  <CardTitle className="text-base">Additional Information</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label>Dietary Restrictions</Label>
+                    <Textarea placeholder="e.g., Vegetarian, Gluten-free..."
+                      value={activeData.dietaryRestrictions.join(', ')}
+                      onChange={(e) => updateCamperData('dietaryRestrictions', e.target.value.split(',').map(s => s.trim()).filter(Boolean))}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Special Needs / Accommodations</Label>
+                    <Textarea placeholder="Any special needs or accommodations..."
+                      value={activeData.specialNeeds}
+                      onChange={(e) => updateCamperData('specialNeeds', e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <Checkbox checked={activeData.immunizationsCurrent}
+                        onCheckedChange={(checked) => updateCamperData('immunizationsCurrent', checked)} />
+                      <Label>Immunizations are up to date</Label>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Checkbox checked={activeData.consentToTreat}
+                        onCheckedChange={(checked) => updateCamperData('consentToTreat', checked)} />
+                      <Label>I give consent to treat in case of emergency</Label>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
