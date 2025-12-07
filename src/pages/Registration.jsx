@@ -3,10 +3,9 @@ import { RegistrationProvider, useRegistration } from '@/components/registration
 import ProgressBar from '@/components/registration/ProgressBar';
 import Step1Auth from '@/components/registration/Step1Auth';
 import Step2ACamperProfile from '@/components/registration/Step2ACamperProfile';
-import Step2BEmergencyContact from '@/components/registration/Step2BEmergencyContact';
+import Step3SafetyMedical from '@/components/registration/Step3SafetyMedical';
 import Step3Sessions from '@/components/registration/Step3Sessions';
 import Step4Merchandise from '@/components/registration/Step4Merchandise';
-import Step5Medical from '@/components/registration/Step5Medical';
 import Step6Checkout from '@/components/registration/Step6Checkout';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -17,11 +16,10 @@ function RegistrationContent() {
     switch (currentStep) {
       case 1: return <Step1Auth />;
       case 2: return <Step2ACamperProfile />;
-      case 3: return <Step2BEmergencyContact />;
+      case 3: return <Step3SafetyMedical />;
       case 4: return <Step3Sessions />;
       case 5: return <Step4Merchandise />;
-      case 6: return <Step5Medical />;
-      case 7: return <Step6Checkout />;
+      case 6: return <Step6Checkout />;
       default: return <Step1Auth />;
     }
   };

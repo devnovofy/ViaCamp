@@ -54,7 +54,7 @@ export const RegistrationProvider = ({ children }) => {
     setRegistrationData(prev => ({ ...prev, ...updates }));
   };
 
-  const nextStep = () => setCurrentStep(prev => Math.min(prev + 1, 7));
+  const nextStep = () => setCurrentStep(prev => Math.min(prev + 1, 6));
   const prevStep = () => setCurrentStep(prev => Math.max(prev - 1, 1));
   const goToStep = (step) => setCurrentStep(step);
 

@@ -5,11 +5,10 @@ import { cn } from '@/lib/utils';
 const steps = [
   { id: 1, name: 'Account' },
   { id: 2, name: 'Campers' },
-  { id: 3, name: 'Emergency' },
+  { id: 3, name: 'Safety' },
   { id: 4, name: 'Programs' },
   { id: 5, name: 'Extras' },
-  { id: 6, name: 'Medical' },
-  { id: 7, name: 'Payment' }
+  { id: 6, name: 'Payment' }
 ];
 
 export default function ProgressBar({ currentStep }) {
