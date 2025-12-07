@@ -7,16 +7,20 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { 
-  ArrowLeft, Download, Users, Calendar, Search, Filter
+  ArrowLeft, Download, Users, Calendar, Search, Filter, ArrowRightLeft
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
+import TransferCamperDialog from '@/components/admin/TransferCamperDialog';
 
 export default function SessionEnrollments() {
   const [sessionId, setSessionId] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [sessionTypeFilter, setSessionTypeFilter] = useState('all');
+  const [transferDialogOpen, setTransferDialogOpen] = useState(false);
+  const [selectedCamper, setSelectedCamper] = useState(null);
+  const [selectedRegistration, setSelectedRegistration] = useState(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -247,26 +251,39 @@ export default function SessionEnrollments() {
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      {reg.pickup_pin && (
-                        <div className="text-right mr-4">
-                          <p className="text-xs text-gray-500">Pickup PIN</p>
-                          <p className="font-mono font-bold text-sm">{reg.pickup_pin}</p>
-                        </div>
-                      )}
-                      <Badge
-                        variant={
-                          reg.status === 'confirmed' ? 'default' :
-                          reg.status === 'pending' ? 'secondary' :
-                          'outline'
-                        }
-                        className={
-                          reg.status === 'confirmed' ? 'bg-green-100 text-green-700' :
-                          reg.status === 'pending' ? 'bg-amber-100 text-amber-700' :
-                          'bg-gray-100 text-gray-700'
-                        }
-                      >
-                        {reg.status}
-                      </Badge>
+                     {reg.pickup_pin && (
+                       <div className="text-right mr-4">
+                         <p className="text-xs text-gray-500">Pickup PIN</p>
+                         <p className="font-mono font-bold text-sm">{reg.pickup_pin}</p>
+                       </div>
+                     )}
+                     <Button
+                       variant="outline"
+                       size="sm"
+                       onClick={() => {
+                         setSelectedCamper(reg.camper);
+                         setSelectedRegistration(reg);
+                         setTransferDialogOpen(true);
+                       }}
+                       className="text-orange-600 border-orange-200 hover:bg-orange-50"
+                     >
+                       <ArrowRightLeft className="w-4 h-4 mr-1" />
+                       Transfer
+                     </Button>
+                     <Badge
+                       variant={
+                         reg.status === 'confirmed' ? 'default' :
+                         reg.status === 'pending' ? 'secondary' :
+                         'outline'
+                       }
+                       className={
+                         reg.status === 'confirmed' ? 'bg-green-100 text-green-700' :
+                         reg.status === 'pending' ? 'bg-amber-100 text-amber-700' :
+                         'bg-gray-100 text-gray-700'
+                       }
+                     >
+                       {reg.status}
+                     </Badge>
                     </div>
                   </div>
                 ))}
@@ -275,6 +292,18 @@ export default function SessionEnrollments() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Transfer Dialog */}
+      <TransferCamperDialog
+        camper={selectedCamper}
+        registration={selectedRegistration}
+        open={transferDialogOpen}
+        onClose={() => {
+          setTransferDialogOpen(false);
+          setSelectedCamper(null);
+          setSelectedRegistration(null);
+        }}
+      />
     </div>
   );
 }
