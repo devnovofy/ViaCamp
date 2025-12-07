@@ -41,6 +41,7 @@ export default function ClientsManager() {
   const [clientToDelete, setClientToDelete] = useState(null);
   const [emailDialogOpen, setEmailDialogOpen] = useState(false);
   const [emailForm, setEmailForm] = useState({ subject: '', body: '' });
+  const [selectedTemplate, setSelectedTemplate] = useState('');
 
   const queryClient = useQueryClient();
 
@@ -82,6 +83,11 @@ export default function ClientsManager() {
   const { data: activitySelections = [] } = useQuery({
     queryKey: ['activity-selections'],
     queryFn: () => base44.entities.ActivitySelection.list()
+  });
+
+  const { data: emailTemplates = [] } = useQuery({
+    queryKey: ['email-templates'],
+    queryFn: () => base44.entities.EmailTemplate.list()
   });
 
   // Group campers by parent email
@@ -266,6 +272,19 @@ export default function ClientsManager() {
       subject: emailForm.subject,
       body: emailForm.body
     });
+  };
+
+  const handleTemplateSelect = (templateId) => {
+    setSelectedTemplate(templateId);
+    if (templateId) {
+      const template = emailTemplates.find(t => t.id === templateId);
+      if (template) {
+        setEmailForm({
+          subject: template.subject,
+          body: template.body
+        });
+      }
+    }
   };
 
   const exportToCSV = () => {
@@ -768,6 +787,22 @@ export default function ClientsManager() {
                   ? Array.from(selectedClients).join(', ')
                   : selectedClient?.email}
               </p>
+            </div>
+            <div className="space-y-2">
+              <Label>Use Template (Optional)</Label>
+              <Select value={selectedTemplate} onValueChange={handleTemplateSelect}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a template..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={null}>None - Start from scratch</SelectItem>
+                  {emailTemplates.map(template => (
+                    <SelectItem key={template.id} value={template.id}>
+                      {template.name} ({template.category})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-2">
               <Label>Subject *</Label>
