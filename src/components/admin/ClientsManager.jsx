@@ -14,8 +14,9 @@ import {
 } from '@/components/ui/dialog';
 import { 
   Search, User, AlertTriangle, DollarSign, 
-  CheckCircle2, Clock, ChevronRight, UserPlus, FileEdit, Download, Filter
+  CheckCircle2, Clock, ChevronRight, UserPlus, FileEdit, Download, Filter, X
 } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
 import { format, parseISO } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import CreateClientDialog from './CreateClientDialog';
@@ -30,6 +31,7 @@ export default function ClientsManager() {
   const [filterLocation, setFilterLocation] = useState('');
   const [filterActivity, setFilterActivity] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [selectedClients, setSelectedClients] = useState(new Set());
 
   const { data: campers = [] } = useQuery({
     queryKey: ['admin-campers'],
@@ -150,6 +152,24 @@ export default function ClientsManager() {
     return matchesSearch && matchesLocation && matchesActivity && matchesStatus;
   });
 
+  const toggleSelectAll = () => {
+    if (selectedClients.size === families.length) {
+      setSelectedClients(new Set());
+    } else {
+      setSelectedClients(new Set(families.map(f => f.email)));
+    }
+  };
+
+  const toggleSelectClient = (email) => {
+    const newSelected = new Set(selectedClients);
+    if (newSelected.has(email)) {
+      newSelected.delete(email);
+    } else {
+      newSelected.add(email);
+    }
+    setSelectedClients(newSelected);
+  };
+
   const exportToCSV = () => {
     const headers = [
       'Email', 'Account Created', 'Campers', 'Total Income', 
@@ -157,7 +177,11 @@ export default function ClientsManager() {
       'Registration Status', 'Medical Complete'
     ];
     
-    const rows = families.map(family => [
+    const familiesToExport = selectedClients.size > 0 
+      ? families.filter(f => selectedClients.has(f.email))
+      : families;
+    
+    const rows = familiesToExport.map(family => [
       family.email,
       family.accountCreated ? format(parseISO(family.accountCreated), 'MM/dd/yyyy') : 'N/A',
       family.campers.map(c => `${c.first_name} ${c.last_name}`).join('; '),
@@ -187,6 +211,19 @@ export default function ClientsManager() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900">Clients</h1>
         <div className="flex items-center gap-3">
+          {selectedClients.size > 0 && (
+            <div className="flex items-center gap-2 px-3 py-1.5 bg-orange-100 text-orange-700 rounded-lg">
+              <span className="text-sm font-medium">{selectedClients.size} selected</span>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-6 w-6 p-0 hover:bg-orange-200"
+                onClick={() => setSelectedClients(new Set())}
+              >
+                <X className="w-3 h-3" />
+              </Button>
+            </div>
+          )}
           <Button
             onClick={() => setCreateClientDialogOpen(true)}
             className="bg-orange-500 hover:bg-orange-600"
@@ -200,7 +237,7 @@ export default function ClientsManager() {
             className="border-emerald-600 text-emerald-600 hover:bg-emerald-50"
           >
             <Download className="w-4 h-4 mr-2" />
-            Export CSV
+            Export {selectedClients.size > 0 ? `${selectedClients.size} ` : ''}CSV
           </Button>
         </div>
       </div>
@@ -277,6 +314,12 @@ export default function ClientsManager() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-12">
+                  <Checkbox
+                    checked={families.length > 0 && selectedClients.size === families.length}
+                    onCheckedChange={toggleSelectAll}
+                  />
+                </TableHead>
                 <TableHead>Family</TableHead>
                 <TableHead>Account Created</TableHead>
                 <TableHead>Campers</TableHead>
@@ -291,10 +334,17 @@ export default function ClientsManager() {
             </TableHeader>
             <TableBody>
               {families.map(family => (
-                <TableRow key={family.email} className="cursor-pointer hover:bg-gray-50"
-                  onClick={() => setSelectedClient(family)}
-                >
-                  <TableCell>
+                <TableRow key={family.email} className="hover:bg-gray-50">
+                  <TableCell onClick={(e) => e.stopPropagation()}>
+                    <Checkbox
+                      checked={selectedClients.has(family.email)}
+                      onCheckedChange={() => toggleSelectClient(family.email)}
+                    />
+                  </TableCell>
+                  <TableCell 
+                    className="cursor-pointer"
+                    onClick={() => setSelectedClient(family)}
+                  >
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center">
                         <User className="w-5 h-5 text-slate-500" />
@@ -307,12 +357,18 @@ export default function ClientsManager() {
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell 
+                    className="cursor-pointer"
+                    onClick={() => setSelectedClient(family)}
+                  >
                     <span className="text-sm text-gray-600">
                       {family.accountCreated ? format(parseISO(family.accountCreated), 'MMM d, yyyy') : 'N/A'}
                     </span>
                   </TableCell>
-                  <TableCell>
+                  <TableCell 
+                    className="cursor-pointer"
+                    onClick={() => setSelectedClient(family)}
+                  >
                     <div className="flex -space-x-2">
                       {family.campers.slice(0, 3).map(camper => (
                         <div key={camper.id} className="w-8 h-8 rounded-full border-2 border-white overflow-hidden bg-gray-100">
@@ -332,12 +388,18 @@ export default function ClientsManager() {
                       )}
                     </div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell 
+                    className="cursor-pointer"
+                    onClick={() => setSelectedClient(family)}
+                  >
                     <span className="font-medium text-emerald-600">
                       ${family.totalIncome.toFixed(2)}
                     </span>
                   </TableCell>
-                  <TableCell>
+                  <TableCell 
+                    className="cursor-pointer"
+                    onClick={() => setSelectedClient(family)}
+                  >
                     {family.balance > 0 ? (
                       <span className="font-medium text-red-600">
                         ${family.balance.toFixed(2)}
@@ -346,7 +408,10 @@ export default function ClientsManager() {
                       <span className="text-emerald-600">$0.00</span>
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell 
+                    className="cursor-pointer"
+                    onClick={() => setSelectedClient(family)}
+                  >
                     {family.balance > 0 ? (
                       <Badge className="bg-red-100 text-red-700">Outstanding</Badge>
                     ) : family.orders.length > 0 ? (
@@ -355,12 +420,18 @@ export default function ClientsManager() {
                       <Badge variant="secondary">No Orders</Badge>
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell 
+                    className="cursor-pointer"
+                    onClick={() => setSelectedClient(family)}
+                  >
                     <span className="text-sm text-gray-600">
                       {family.lastPurchaseDate ? format(parseISO(family.lastPurchaseDate), 'MMM d, yyyy') : 'N/A'}
                     </span>
                   </TableCell>
-                  <TableCell>
+                  <TableCell 
+                    className="cursor-pointer"
+                    onClick={() => setSelectedClient(family)}
+                  >
                     {family.orders.length > 0 ? (
                       family.orders.some(o => o.payment_status === 'pending') ? (
                         <Badge className="bg-amber-100 text-amber-700">
@@ -377,7 +448,10 @@ export default function ClientsManager() {
                       <Badge variant="secondary">No Orders</Badge>
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell 
+                    className="cursor-pointer"
+                    onClick={() => setSelectedClient(family)}
+                  >
                     {family.medicalComplete ? (
                       <Badge className="bg-emerald-100 text-emerald-700">
                         <CheckCircle2 className="w-3 h-3 mr-1" />
