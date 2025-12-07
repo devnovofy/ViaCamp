@@ -12,6 +12,8 @@ import LocationsManager from '@/components/admin/LocationsManager';
 import ReportsManager from '@/components/admin/ReportsManager';
 import HealthRecordsManager from '@/components/admin/HealthRecordsManager';
 import EmailTemplatesManager from '@/components/admin/EmailTemplatesManager';
+import PaymentsManager from '@/components/admin/PaymentsManager';
+import BusinessProfileManager from '@/components/admin/BusinessProfileManager';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
@@ -271,6 +273,8 @@ export default function Admin() {
       case 'reports': return <ReportsManager />;
       case 'checkin': return <DailyCheckIn />;
       case 'email-templates': return <EmailTemplatesManager />;
+      case 'payments': return <PaymentsManager />;
+      case 'business-profile': return <BusinessProfileManager />;
       case 'settings': return <SettingsPanel />;
       default: return <DashboardOverview />;
     }
