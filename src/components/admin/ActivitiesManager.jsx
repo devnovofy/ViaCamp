@@ -18,9 +18,11 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   Plus, Edit2, Trash2, Calendar, ShoppingBag, Copy,
-  ChevronDown, ChevronRight, MapPin, Layers, Gift, Heart, DollarSign
+  ChevronDown, ChevronRight, MapPin, Layers, Gift, Heart, DollarSign, Eye
 } from 'lucide-react';
 import { format, parseISO, addWeeks } from 'date-fns';
+import SessionDetailsDialog from './SessionDetailsDialog';
+import SessionDetailsEditor from './SessionDetailsEditor';
 
 export default function ActivitiesManager() {
   const [activeTab, setActiveTab] = useState('locations');
@@ -49,6 +51,11 @@ export default function ActivitiesManager() {
     price: '',
     capacity: ''
   });
+
+  // Session details dialogs
+  const [sessionDetailsOpen, setSessionDetailsOpen] = useState(false);
+  const [sessionDetailsEditorOpen, setSessionDetailsEditorOpen] = useState(false);
+  const [selectedSession, setSelectedSession] = useState(null);
 
   // Merchandise dialog
   const [merchandiseDialogOpen, setMerchandiseDialogOpen] = useState(false);
@@ -201,9 +208,21 @@ export default function ActivitiesManager() {
     onSuccess: () => {
       queryClient.invalidateQueries(['admin-sessions']);
       setSessionDialogOpen(false);
+      setSessionDetailsEditorOpen(false);
       resetSessionForm();
     }
   });
+
+  const saveSessionDetails = async (details) => {
+    if (selectedSession) {
+      await updateSessionMutation.mutateAsync({
+        id: selectedSession.id,
+        data: details
+      });
+      setSessionDetailsEditorOpen(false);
+      setSelectedSession(null);
+    }
+  };
 
   const createMerchandiseMutation = useMutation({
     mutationFn: (data) => base44.entities.Merchandise.create(data),
@@ -719,33 +738,59 @@ export default function ActivitiesManager() {
                                         </TableRow>
                                       </TableHeader>
                                       <TableBody>
-                                        {programSessions.map(session => (
-                                          <TableRow key={session.id}>
-                                            <TableCell className="font-medium">{session.name}</TableCell>
-                                            <TableCell className="text-sm">
-                                              {format(parseISO(session.start_date), 'MMM d')} - {format(parseISO(session.end_date), 'MMM d')}
-                                            </TableCell>
-                                            <TableCell>
-                                              <Badge variant="outline">
-                                                {session.session_type === 'full_week' ? 'Full Week' : 'Drop-in'}
-                                              </Badge>
-                                            </TableCell>
-                                            <TableCell>${session.price}</TableCell>
-                                            <TableCell>{session.capacity}</TableCell>
-                                            <TableCell>
-                                              <span className="text-sm">{session.enrolled_count || 0}</span>
-                                            </TableCell>
-                                            <TableCell>
-                                              <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                onClick={() => openSessionDialog(session)}
-                                              >
-                                                <Edit2 className="w-4 h-4" />
-                                              </Button>
-                                            </TableCell>
-                                          </TableRow>
-                                        ))}
+                                       {programSessions.map(session => (
+                                         <TableRow key={session.id}>
+                                           <TableCell className="font-medium">{session.name}</TableCell>
+                                           <TableCell className="text-sm">
+                                             {format(parseISO(session.start_date), 'MMM d')} - {format(parseISO(session.end_date), 'MMM d')}
+                                           </TableCell>
+                                           <TableCell>
+                                             <Badge variant="outline">
+                                               {session.session_type === 'full_week' ? 'Full Week' : 'Drop-in'}
+                                             </Badge>
+                                           </TableCell>
+                                           <TableCell>${session.price}</TableCell>
+                                           <TableCell>{session.capacity}</TableCell>
+                                           <TableCell>
+                                             <span className="text-sm">{session.enrolled_count || 0}</span>
+                                           </TableCell>
+                                           <TableCell>
+                                             <div className="flex gap-1">
+                                               <Button
+                                                 variant="ghost"
+                                                 size="icon"
+                                                 onClick={() => {
+                                                   setSelectedSession(session);
+                                                   setSessionDetailsOpen(true);
+                                                 }}
+                                                 title="View Details"
+                                               >
+                                                 <Eye className="w-4 h-4" />
+                                               </Button>
+                                               <Button
+                                                 variant="ghost"
+                                                 size="icon"
+                                                 onClick={() => openSessionDialog(session)}
+                                                 title="Edit Session"
+                                               >
+                                                 <Edit2 className="w-4 h-4" />
+                                               </Button>
+                                               <Button
+                                                 variant="ghost"
+                                                 size="icon"
+                                                 onClick={() => {
+                                                   setSelectedSession(session);
+                                                   setSessionDetailsEditorOpen(true);
+                                                 }}
+                                                 title="Edit Details"
+                                                 className="text-orange-600"
+                                               >
+                                                 <Plus className="w-4 h-4" />
+                                               </Button>
+                                             </div>
+                                           </TableCell>
+                                         </TableRow>
+                                       ))}
                                       </TableBody>
                                     </Table>
                                   </div>
@@ -1382,6 +1427,26 @@ export default function ActivitiesManager() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Session Details Dialogs */}
+      <SessionDetailsDialog
+        session={selectedSession}
+        open={sessionDetailsOpen}
+        onClose={() => {
+          setSessionDetailsOpen(false);
+          setSelectedSession(null);
+        }}
+      />
+
+      <SessionDetailsEditor
+        session={selectedSession}
+        open={sessionDetailsEditorOpen}
+        onClose={() => {
+          setSessionDetailsEditorOpen(false);
+          setSelectedSession(null);
+        }}
+        onSave={saveSessionDetails}
+      />
 
       {/* Merchandise Dialog */}
       <Dialog open={merchandiseDialogOpen} onOpenChange={setMerchandiseDialogOpen}>
