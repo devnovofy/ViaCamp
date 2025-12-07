@@ -18,7 +18,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   Plus, Edit2, Trash2, Calendar, ShoppingBag, Copy,
-  ChevronDown, ChevronRight, MapPin, Layers, Gift, Heart, DollarSign, Eye
+  ChevronDown, ChevronRight, MapPin, Layers, Gift, Heart, DollarSign, Eye, Clock
 } from 'lucide-react';
 import { format, parseISO, addWeeks } from 'date-fns';
 import SessionDetailsDialog from './SessionDetailsDialog';
@@ -50,8 +50,15 @@ export default function ActivitiesManager() {
     start_date: '',
     end_date: '',
     session_type: 'full_week',
+    daily_start_time: '',
+    daily_end_time: '',
     price: '',
-    capacity: ''
+    tax_handling: 'excluded',
+    capacity: '',
+    eligible_for_rl24: false,
+    rl24_time_unit: 'weeks',
+    rl24_time_value: '',
+    installment_eligible: false
   });
 
   // Session details dialogs
@@ -141,6 +148,11 @@ export default function ActivitiesManager() {
   const { data: donationRecords = [] } = useQuery({
     queryKey: ['admin-donation-records'],
     queryFn: () => base44.entities.DonationRecord.list()
+  });
+
+  const { data: installmentPlans = [] } = useQuery({
+    queryKey: ['installment-plans'],
+    queryFn: () => base44.entities.InstallmentPlan.list()
   });
 
   // Mutations
@@ -323,7 +335,22 @@ export default function ActivitiesManager() {
   };
 
   const resetSessionForm = () => {
-    setSessionForm({ name: '', program_id: '', start_date: '', end_date: '', session_type: 'full_week', price: '', capacity: '' });
+    setSessionForm({ 
+      name: '', 
+      program_id: '', 
+      start_date: '', 
+      end_date: '', 
+      session_type: 'full_week',
+      daily_start_time: '',
+      daily_end_time: '',
+      price: '', 
+      tax_handling: 'excluded',
+      capacity: '',
+      eligible_for_rl24: false,
+      rl24_time_unit: 'weeks',
+      rl24_time_value: '',
+      installment_eligible: false
+    });
     setEditingSession(null);
   };
 
@@ -365,7 +392,8 @@ export default function ActivitiesManager() {
     const data = {
       ...sessionForm,
       price: parseFloat(sessionForm.price),
-      capacity: parseInt(sessionForm.capacity)
+      capacity: parseInt(sessionForm.capacity),
+      rl24_time_value: sessionForm.rl24_time_value ? parseFloat(sessionForm.rl24_time_value) : null
     };
     
     if (editingSession) {
@@ -447,8 +475,15 @@ export default function ActivitiesManager() {
         start_date: session.start_date,
         end_date: session.end_date,
         session_type: session.session_type,
+        daily_start_time: session.daily_start_time || '',
+        daily_end_time: session.daily_end_time || '',
         price: session.price.toString(),
-        capacity: session.capacity.toString()
+        tax_handling: session.tax_handling || 'excluded',
+        capacity: session.capacity.toString(),
+        eligible_for_rl24: session.eligible_for_rl24 || false,
+        rl24_time_unit: session.rl24_time_unit || 'weeks',
+        rl24_time_value: session.rl24_time_value?.toString() || '',
+        installment_eligible: session.installment_eligible || false
       });
     } else if (programId) {
       setSessionForm({ ...sessionForm, program_id: programId });
@@ -1097,7 +1132,7 @@ export default function ActivitiesManager() {
 
       {/* Session Dialog */}
       <Dialog open={sessionDialogOpen} onOpenChange={setSessionDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingSession ? 'Edit Session' : 'Create Session'}</DialogTitle>
           </DialogHeader>
@@ -1128,6 +1163,24 @@ export default function ActivitiesManager() {
                 />
               </div>
             </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Daily Start Time</Label>
+                <Input
+                  type="time"
+                  value={sessionForm.daily_start_time}
+                  onChange={(e) => setSessionForm({ ...sessionForm, daily_start_time: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Daily End Time</Label>
+                <Input
+                  type="time"
+                  value={sessionForm.daily_end_time}
+                  onChange={(e) => setSessionForm({ ...sessionForm, daily_end_time: e.target.value })}
+                />
+              </div>
+            </div>
             <div className="space-y-2">
               <Label>Type *</Label>
               <Select
@@ -1154,15 +1207,92 @@ export default function ActivitiesManager() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Capacity *</Label>
-                <Input
-                  type="number"
-                  placeholder="30"
-                  value={sessionForm.capacity}
-                  onChange={(e) => setSessionForm({ ...sessionForm, capacity: e.target.value })}
-                />
+                <Label>Tax Handling *</Label>
+                <Select
+                  value={sessionForm.tax_handling}
+                  onValueChange={(v) => setSessionForm({ ...sessionForm, tax_handling: v })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="excluded">Taxes Excluded</SelectItem>
+                    <SelectItem value="included">Taxes Included</SelectItem>
+                    <SelectItem value="waived">Taxes Waived</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
+            <div className="space-y-2">
+              <Label>Capacity *</Label>
+              <Input
+                type="number"
+                placeholder="30"
+                value={sessionForm.capacity}
+                onChange={(e) => setSessionForm({ ...sessionForm, capacity: e.target.value })}
+              />
+            </div>
+
+            <div className="border-t pt-4 space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label>Eligible for RL-24 Tax Credit (Quebec)</Label>
+                  <p className="text-xs text-gray-500">This activity qualifies for Quebec tax credit</p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={sessionForm.eligible_for_rl24}
+                  onChange={(e) => setSessionForm({ ...sessionForm, eligible_for_rl24: e.target.checked })}
+                  className="h-4 w-4 rounded border-gray-300"
+                />
+              </div>
+
+              {sessionForm.eligible_for_rl24 && (
+                <div className="grid grid-cols-2 gap-4 pl-6">
+                  <div className="space-y-2">
+                    <Label>RL-24 Time Declared</Label>
+                    <Select
+                      value={sessionForm.rl24_time_unit}
+                      onValueChange={(v) => setSessionForm({ ...sessionForm, rl24_time_unit: v })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="weeks">In Weeks</SelectItem>
+                        <SelectItem value="days">In Days</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>RL-24 Time Value</Label>
+                    <Input
+                      type="number"
+                      placeholder="e.g., 1"
+                      value={sessionForm.rl24_time_value}
+                      onChange={(e) => setSessionForm({ ...sessionForm, rl24_time_value: e.target.value })}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {installmentPlans.length > 0 && (
+              <div className="border-t pt-4">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label>Eligible for Installment Payments</Label>
+                    <p className="text-xs text-gray-500">Allow this session to be paid in installments</p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={sessionForm.installment_eligible}
+                    onChange={(e) => setSessionForm({ ...sessionForm, installment_eligible: e.target.checked })}
+                    className="h-4 w-4 rounded border-gray-300"
+                  />
+                </div>
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setSessionDialogOpen(false)}>
