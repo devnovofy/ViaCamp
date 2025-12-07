@@ -14,13 +14,18 @@ import {
 } from '@/components/ui/dialog';
 import { 
   Search, User, AlertTriangle, DollarSign, 
-  CheckCircle2, Clock, ChevronRight
+  CheckCircle2, Clock, ChevronRight, UserPlus, FileEdit
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
+import CreateClientDialog from './CreateClientDialog';
+import AdminRegistrationDialog from './AdminRegistrationDialog';
 
 export default function ClientsManager() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedClient, setSelectedClient] = useState(null);
+  const [createClientDialogOpen, setCreateClientDialogOpen] = useState(false);
+  const [registrationDialogOpen, setRegistrationDialogOpen] = useState(false);
+  const [registrationClient, setRegistrationClient] = useState(null);
 
   const { data: campers = [] } = useQuery({
     queryKey: ['admin-campers'],
@@ -73,14 +78,23 @@ export default function ClientsManager() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900">Clients</h1>
-        <div className="relative w-80">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-          <Input
-            placeholder="Search by name or email..."
-            className="pl-10"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+        <div className="flex items-center gap-3">
+          <div className="relative w-80">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <Input
+              placeholder="Search by name or email..."
+              className="pl-10"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <Button
+            onClick={() => setCreateClientDialogOpen(true)}
+            className="bg-orange-500 hover:bg-orange-600"
+          >
+            <UserPlus className="w-4 h-4 mr-2" />
+            Create Client
+          </Button>
         </div>
       </div>
 
@@ -250,10 +264,40 @@ export default function ClientsManager() {
                   </div>
                 </div>
               )}
+
+              <div className="pt-4 border-t">
+                <Button
+                  onClick={() => {
+                    setRegistrationClient(selectedClient);
+                    setRegistrationDialogOpen(true);
+                    setSelectedClient(null);
+                  }}
+                  className="w-full bg-emerald-600 hover:bg-emerald-700"
+                >
+                  <FileEdit className="w-4 h-4 mr-2" />
+                  Create Registration for Client
+                </Button>
+              </div>
             </div>
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Create Client Dialog */}
+      <CreateClientDialog
+        open={createClientDialogOpen}
+        onClose={() => setCreateClientDialogOpen(false)}
+      />
+
+      {/* Admin Registration Dialog */}
+      <AdminRegistrationDialog
+        client={registrationClient}
+        open={registrationDialogOpen}
+        onClose={() => {
+          setRegistrationDialogOpen(false);
+          setRegistrationClient(null);
+        }}
+      />
     </div>
   );
 }
