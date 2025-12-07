@@ -65,12 +65,19 @@ export default function Step1Auth() {
   const isPasswordValid = Object.values(passwordChecks).every(Boolean);
 
   const handleContinue = () => {
-    updateData({
+    // Only update fields that are actually part of this step
+    const updates = {
       parentEmail: email,
-      parentFirstName: firstName,
-      parentLastName: lastName,
       isNewFamily: mode === 'new'
-    });
+    };
+    
+    // Only add firstName/lastName if in 'new' mode to prevent overwriting
+    if (mode === 'new') {
+      updates.parentFirstName = firstName;
+      updates.parentLastName = lastName;
+    }
+    
+    updateData(updates);
     nextStep();
   };
 

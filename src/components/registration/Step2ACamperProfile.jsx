@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
 import { useRegistration } from './RegistrationContext';
 import { base44 } from '@/api/base44Client';
 import { Plus, Trash2, ArrowRight, ArrowLeft, User, Camera, Heart } from 'lucide-react';
@@ -164,37 +164,33 @@ export default function Step2ACamperProfile() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-sm font-medium">Grade</Label>
-                      <Select
+                      <Label className="text-sm font-medium" htmlFor={`grade-${index}`}>Grade</Label>
+                      <select
+                        id={`grade-${index}`}
                         value={camper.grade}
-                        onValueChange={(v) => updateCamper(index, 'grade', v)}
+                        onChange={(e) => updateCamper(index, 'grade', e.target.value)}
+                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                       >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {grades.map(g => (
-                            <SelectItem key={g} value={g}>{g}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                        <option value="">Select</option>
+                        {grades.map(g => (
+                          <option key={g} value={g}>{g}</option>
+                        ))}
+                      </select>
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-sm font-medium">Gender</Label>
-                      <Select
+                      <Label className="text-sm font-medium" htmlFor={`gender-${index}`}>Gender</Label>
+                      <select
+                        id={`gender-${index}`}
                         value={camper.gender}
-                        onValueChange={(v) => updateCamper(index, 'gender', v)}
+                        onChange={(e) => updateCamper(index, 'gender', e.target.value)}
+                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                       >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="male">Male</SelectItem>
-                          <SelectItem value="female">Female</SelectItem>
-                          <SelectItem value="other">Other</SelectItem>
-                          <SelectItem value="prefer_not_to_say">Prefer not to say</SelectItem>
-                        </SelectContent>
-                      </Select>
+                        <option value="">Select</option>
+                        <option value="male">Male</option>
+                        <option value="female">Female</option>
+                        <option value="other">Other</option>
+                        <option value="prefer_not_to_say">Prefer not to say</option>
+                      </select>
                     </div>
                   </div>
 
