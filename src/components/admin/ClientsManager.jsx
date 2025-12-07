@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,11 +15,15 @@ import {
 } from '@/components/ui/dialog';
 import { 
   Search, User, AlertTriangle, DollarSign, 
-  CheckCircle2, Clock, ChevronRight, UserPlus, FileEdit, Download, Filter, X
+  CheckCircle2, Clock, ChevronRight, UserPlus, FileEdit, Download, Filter, X, Trash2, Mail, Eye
 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Textarea } from '@/components/ui/textarea';
 import { format, parseISO } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Link } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
+import { cn } from '@/lib/utils';
 import CreateClientDialog from './CreateClientDialog';
 import AdminRegistrationDialog from './AdminRegistrationDialog';
 
@@ -32,6 +37,12 @@ export default function ClientsManager() {
   const [filterActivity, setFilterActivity] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [selectedClients, setSelectedClients] = useState(new Set());
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [clientToDelete, setClientToDelete] = useState(null);
+  const [emailDialogOpen, setEmailDialogOpen] = useState(false);
+  const [emailForm, setEmailForm] = useState({ subject: '', body: '' });
+
+  const queryClient = useQueryClient();
 
   const { data: campers = [] } = useQuery({
     queryKey: ['admin-campers'],
@@ -170,6 +181,93 @@ export default function ClientsManager() {
     setSelectedClients(newSelected);
   };
 
+  const deleteClientMutation = useMutation({
+    mutationFn: async (clientEmail) => {
+      const clientCampers = campers.filter(c => c.parent_email === clientEmail);
+      const camperIds = clientCampers.map(c => c.id);
+
+      // Delete all related records
+      await Promise.all([
+        ...camperIds.map(id => base44.entities.Registration.filter({ camper_id: id }).then(regs => 
+          Promise.all(regs.map(r => base44.entities.Registration.delete(r.id)))
+        )),
+        ...camperIds.map(id => base44.entities.ActivitySelection.filter({ camper_id: id }).then(sels => 
+          Promise.all(sels.map(s => base44.entities.ActivitySelection.delete(s.id)))
+        )),
+        ...camperIds.map(id => base44.entities.HealthRecord.filter({ camper_id: id }).then(hrs => 
+          Promise.all(hrs.map(h => base44.entities.HealthRecord.delete(h.id)))
+        )),
+        base44.entities.Order.filter({ parent_email: clientEmail }).then(orders => 
+          Promise.all(orders.map(o => base44.entities.Order.delete(o.id)))
+        ),
+        base44.entities.Payment.filter({ parent_email: clientEmail }).then(payments => 
+          Promise.all(payments.map(p => base44.entities.Payment.delete(p.id)))
+        ),
+        ...camperIds.map(id => base44.entities.Camper.delete(id))
+      ]);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['admin-campers']);
+      queryClient.invalidateQueries(['admin-orders']);
+      queryClient.invalidateQueries(['registrations']);
+      toast.success('Client deleted successfully');
+      setDeleteDialogOpen(false);
+      setClientToDelete(null);
+      setSelectedClients(new Set());
+    },
+    onError: (error) => {
+      toast.error('Failed to delete client');
+      console.error(error);
+    }
+  });
+
+  const sendEmailMutation = useMutation({
+    mutationFn: async ({ emails, subject, body }) => {
+      await Promise.all(
+        emails.map(email => 
+          base44.integrations.Core.SendEmail({
+            to: email,
+            subject,
+            body
+          })
+        )
+      );
+    },
+    onSuccess: () => {
+      toast.success('Email sent successfully');
+      setEmailDialogOpen(false);
+      setEmailForm({ subject: '', body: '' });
+      setSelectedClients(new Set());
+    },
+    onError: (error) => {
+      toast.error('Failed to send email');
+      console.error(error);
+    }
+  });
+
+  const handleDeleteClient = (client) => {
+    setClientToDelete(client);
+    setDeleteDialogOpen(true);
+  };
+
+  const confirmDelete = () => {
+    if (clientToDelete) {
+      deleteClientMutation.mutate(clientToDelete.email);
+    }
+  };
+
+  const handleSendEmail = () => {
+    const emails = selectedClients.size > 0 
+      ? Array.from(selectedClients)
+      : [selectedClient.email];
+    
+    sendEmailMutation.mutate({
+      emails,
+      subject: emailForm.subject,
+      body: emailForm.body
+    });
+  };
+
   const exportToCSV = () => {
     const headers = [
       'Email', 'Account Created', 'Campers', 'Total Income', 
@@ -212,17 +310,27 @@ export default function ClientsManager() {
         <h1 className="text-2xl font-bold text-gray-900">Clients</h1>
         <div className="flex items-center gap-3">
           {selectedClients.size > 0 && (
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-orange-100 text-orange-700 rounded-lg">
-              <span className="text-sm font-medium">{selectedClients.size} selected</span>
+            <>
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-orange-100 text-orange-700 rounded-lg">
+                <span className="text-sm font-medium">{selectedClients.size} selected</span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 w-6 p-0 hover:bg-orange-200"
+                  onClick={() => setSelectedClients(new Set())}
+                >
+                  <X className="w-3 h-3" />
+                </Button>
+              </div>
               <Button
-                variant="ghost"
-                size="sm"
-                className="h-6 w-6 p-0 hover:bg-orange-200"
-                onClick={() => setSelectedClients(new Set())}
+                onClick={() => setEmailDialogOpen(true)}
+                variant="outline"
+                className="border-blue-600 text-blue-600 hover:bg-blue-50"
               >
-                <X className="w-3 h-3" />
+                <Mail className="w-4 h-4 mr-2" />
+                Email Selected
               </Button>
-            </div>
+            </>
           )}
           <Button
             onClick={() => setCreateClientDialogOpen(true)}
@@ -465,7 +573,36 @@ export default function ClientsManager() {
                     )}
                   </TableCell>
                   <TableCell>
-                    <ChevronRight className="w-5 h-5 text-gray-400" />
+                    <div className="flex items-center gap-1">
+                      <Link to={createPageUrl(`ClientDetails?email=${family.email}`)}>
+                        <Button variant="ghost" size="icon" title="View Details">
+                          <Eye className="w-4 h-4" />
+                        </Button>
+                      </Link>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        title="Send Email"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedClient(family);
+                          setEmailDialogOpen(true);
+                        }}
+                      >
+                        <Mail className="w-4 h-4 text-blue-600" />
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="icon"
+                        title="Delete Client"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteClient(family);
+                        }}
+                      >
+                        <Trash2 className="w-4 h-4 text-red-600" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
@@ -578,6 +715,96 @@ export default function ClientsManager() {
           setRegistrationClient(null);
         }}
       />
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Client</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <p className="text-gray-700 mb-4">
+              Are you sure you want to delete <strong>{clientToDelete?.email}</strong>?
+            </p>
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+              <p className="text-sm text-red-800 font-medium mb-2">This action cannot be undone. It will permanently delete:</p>
+              <ul className="text-sm text-red-700 list-disc list-inside space-y-1">
+                <li>All camper profiles ({clientToDelete?.campers.length || 0})</li>
+                <li>All registrations</li>
+                <li>All orders and payments</li>
+                <li>All health records</li>
+                <li>All activity selections</li>
+              </ul>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={confirmDelete}
+              disabled={deleteClientMutation.isPending}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              {deleteClientMutation.isPending ? 'Deleting...' : 'Delete Client'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Email Dialog */}
+      <Dialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>
+              Send Email {selectedClients.size > 0 ? `to ${selectedClients.size} Clients` : ''}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div>
+              <Label className="text-sm font-medium">To:</Label>
+              <p className="text-sm text-gray-600 mt-1">
+                {selectedClients.size > 0 
+                  ? Array.from(selectedClients).join(', ')
+                  : selectedClient?.email}
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label>Subject *</Label>
+              <Input
+                placeholder="Email subject"
+                value={emailForm.subject}
+                onChange={(e) => setEmailForm({ ...emailForm, subject: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Message *</Label>
+              <Textarea
+                placeholder="Email message..."
+                value={emailForm.body}
+                onChange={(e) => setEmailForm({ ...emailForm, body: e.target.value })}
+                className="h-48"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEmailDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSendEmail}
+              disabled={!emailForm.subject || !emailForm.body || sendEmailMutation.isPending}
+              className="bg-blue-600 hover:bg-blue-700"
+            >
+              {sendEmailMutation.isPending ? 'Sending...' : 'Send Email'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
+}
+
+function Label({ children, className }) {
+  return <label className={cn("block", className)}>{children}</label>;
 }

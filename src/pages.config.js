@@ -5,6 +5,7 @@ import Home from './pages/Home';
 import SuperAdmin from './pages/SuperAdmin';
 import Landing from './pages/Landing';
 import SessionEnrollments from './pages/SessionEnrollments';
+import ClientDetails from './pages/ClientDetails';
 
 
 export const PAGES = {
@@ -15,6 +16,7 @@ export const PAGES = {
     "SuperAdmin": SuperAdmin,
     "Landing": Landing,
     "SessionEnrollments": SessionEnrollments,
+    "ClientDetails": ClientDetails,
 }
 
 export const pagesConfig = {
