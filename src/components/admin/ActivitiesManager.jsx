@@ -18,11 +18,13 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   Plus, Edit2, Trash2, Calendar, ShoppingBag, Copy,
-  ChevronDown, ChevronRight, MapPin, Layers, Gift, Heart, DollarSign, Eye, Clock
+  ChevronDown, ChevronRight, MapPin, Layers, Gift, Heart, DollarSign, Eye, Clock, Activity
 } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
 import { format, parseISO, addWeeks } from 'date-fns';
 import SessionDetailsDialog from './SessionDetailsDialog';
 import SessionDetailsEditor from './SessionDetailsEditor';
+import SessionActivitiesDialog from './SessionActivitiesDialog';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 
@@ -64,6 +66,7 @@ export default function ActivitiesManager() {
   // Session details dialogs
   const [sessionDetailsOpen, setSessionDetailsOpen] = useState(false);
   const [sessionDetailsEditorOpen, setSessionDetailsEditorOpen] = useState(false);
+  const [sessionActivitiesOpen, setSessionActivitiesOpen] = useState(false);
   const [selectedSession, setSelectedSession] = useState(null);
 
   // Merchandise dialog
@@ -153,6 +156,11 @@ export default function ActivitiesManager() {
   const { data: installmentPlans = [] } = useQuery({
     queryKey: ['installment-plans'],
     queryFn: () => base44.entities.InstallmentPlan.list()
+  });
+
+  const { data: sessionActivities = [] } = useQuery({
+    queryKey: ['session-activities'],
+    queryFn: () => base44.entities.SessionActivity.list()
   });
 
   // Mutations
@@ -290,6 +298,16 @@ export default function ActivitiesManager() {
       setLocationDialogOpen(false);
       resetLocationForm();
     }
+  });
+
+  const toggleLocationStatus = useMutation({
+    mutationFn: ({ id, status }) => base44.entities.CampLocation.update(id, { status }),
+    onSuccess: () => queryClient.invalidateQueries(['admin-locations'])
+  });
+
+  const toggleProgramStatus = useMutation({
+    mutationFn: ({ id, status }) => base44.entities.Program.update(id, { status }),
+    onSuccess: () => queryClient.invalidateQueries(['admin-programs'])
   });
 
   const createAddOnMutation = useMutation({
@@ -634,7 +652,12 @@ export default function ActivitiesManager() {
                     <CardContent className="p-4">
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
-                          <h3 className="font-semibold text-lg">{location.name}</h3>
+                          <div className="flex items-center gap-2">
+                            <h3 className="font-semibold text-lg">{location.name}</h3>
+                            <Badge variant={location.status === 'published' ? 'default' : 'secondary'}>
+                              {location.status === 'published' ? 'Published' : 'Draft'}
+                            </Badge>
+                          </div>
                           {location.address && (
                             <p className="text-sm text-gray-600 mt-1">{location.address}</p>
                           )}
@@ -645,6 +668,20 @@ export default function ActivitiesManager() {
                           {location.description && (
                             <p className="text-sm text-gray-500 mt-2">{location.description}</p>
                           )}
+                          <div className="flex items-center gap-2 mt-3">
+                            <Switch
+                              checked={location.status === 'published'}
+                              onCheckedChange={(checked) => 
+                                toggleLocationStatus.mutate({ 
+                                  id: location.id, 
+                                  status: checked ? 'published' : 'draft' 
+                                })
+                              }
+                            />
+                            <span className="text-sm text-gray-600">
+                              {location.status === 'published' ? 'Visible to parents' : 'Hidden from parents'}
+                            </span>
+                          </div>
                         </div>
                         <Button
                           variant="ghost"
@@ -726,10 +763,29 @@ export default function ActivitiesManager() {
                                     </Button>
                                     <Calendar className="w-5 h-5 text-blue-600" />
                                     <div className="flex-1">
-                                      <h4 className="font-semibold">{program.name}</h4>
+                                      <div className="flex items-center gap-2">
+                                        <h4 className="font-semibold">{program.name}</h4>
+                                        <Badge variant={program.status === 'published' ? 'default' : 'secondary'} className="text-xs">
+                                          {program.status === 'published' ? 'Published' : 'Draft'}
+                                        </Badge>
+                                      </div>
                                       <p className="text-sm text-slate-500">
                                         {program.duration_weeks} weeks • {programSessions.length} sessions
                                       </p>
+                                      <div className="flex items-center gap-2 mt-1">
+                                        <Switch
+                                          checked={program.status === 'published'}
+                                          onCheckedChange={(checked) => 
+                                            toggleProgramStatus.mutate({ 
+                                              id: program.id, 
+                                              status: checked ? 'published' : 'draft' 
+                                            })
+                                          }
+                                        />
+                                        <span className="text-xs text-gray-500">
+                                          {program.status === 'published' ? 'Visible' : 'Hidden'}
+                                        </span>
+                                      </div>
                                     </div>
                                   </div>
                                   <div className="flex items-center gap-2">
@@ -771,6 +827,7 @@ export default function ActivitiesManager() {
                                           <TableHead>Price</TableHead>
                                           <TableHead>Capacity</TableHead>
                                           <TableHead>Enrolled</TableHead>
+                                          <TableHead>Activities</TableHead>
                                           <TableHead></TableHead>
                                         </TableRow>
                                       </TableHeader>
@@ -794,6 +851,20 @@ export default function ActivitiesManager() {
                                                  {session.enrolled_count || 0}
                                                </Button>
                                              </Link>
+                                           </TableCell>
+                                           <TableCell>
+                                             <Button
+                                               variant="ghost"
+                                               size="sm"
+                                               onClick={() => {
+                                                 setSelectedSession(session);
+                                                 setSessionActivitiesOpen(true);
+                                               }}
+                                               className="text-orange-600"
+                                             >
+                                               <Activity className="w-4 h-4 mr-1" />
+                                               {sessionActivities.filter(a => a.session_id === session.id).length}
+                                             </Button>
                                            </TableCell>
                                            <TableCell>
                                              <div className="flex gap-1">
@@ -1582,6 +1653,15 @@ export default function ActivitiesManager() {
           setSelectedSession(null);
         }}
         onSave={saveSessionDetails}
+      />
+
+      <SessionActivitiesDialog
+        session={selectedSession}
+        open={sessionActivitiesOpen}
+        onClose={() => {
+          setSessionActivitiesOpen(false);
+          setSelectedSession(null);
+        }}
       />
 
       {/* Merchandise Dialog */}

@@ -22,15 +22,30 @@ export default function Step3Sessions() {
 
   const { data: locations = [] } = useQuery({
     queryKey: ['locations'],
-    queryFn: () => base44.entities.CampLocation.list()
+    queryFn: async () => {
+      const locs = await base44.entities.CampLocation.list();
+      return locs.filter(l => l.status === 'published');
+    }
+  });
+
+  const { data: allPrograms = [] } = useQuery({
+    queryKey: ['programs'],
+    queryFn: async () => {
+      const progs = await base44.entities.Program.list();
+      return progs.filter(p => p.status === 'published');
+    }
   });
 
   const { data: sessions = [] } = useQuery({
     queryKey: ['sessions', selectedLocation],
-    queryFn: () => base44.entities.CampSession.filter(
-      selectedLocation ? { location_id: selectedLocation, is_active: true } : { is_active: true }
-    ),
-    enabled: true
+    queryFn: async () => {
+      const allSessions = await base44.entities.CampSession.filter({ is_active: true });
+      return allSessions.filter(s => {
+        const program = allPrograms.find(p => p.id === s.program_id);
+        return program && program.status === 'published' && (!selectedLocation || program.location_id === selectedLocation);
+      });
+    },
+    enabled: allPrograms.length > 0
   });
 
   const campers = registrationData.campers;
