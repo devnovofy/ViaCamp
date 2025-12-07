@@ -72,7 +72,14 @@ export default function NewCampRegistration() {
     qst_number: '',
     
     // Step 3: Package Selection
-    selected_package: 'professional'
+    selected_package: 'professional',
+    
+    // Step 4: Payment Method
+    card_number: '',
+    card_name: '',
+    card_expiry: '',
+    card_cvv: '',
+    billing_address: ''
   });
 
   const createOrgMutation = useMutation({
@@ -120,7 +127,11 @@ export default function NewCampRegistration() {
       toast.error('Please fill in all required fields');
       return;
     }
-    if (currentStep < 4) {
+    if (currentStep === 4 && (!formData.card_number || !formData.card_name || !formData.card_expiry || !formData.card_cvv)) {
+      toast.error('Please fill in all payment details');
+      return;
+    }
+    if (currentStep < 5) {
       setCurrentStep(currentStep + 1);
     }
   };
@@ -155,7 +166,7 @@ export default function NewCampRegistration() {
 
         {/* Progress Steps */}
         <div className="flex items-center justify-center mb-8">
-          {[1, 2, 3, 4].map((step, idx) => (
+          {[1, 2, 3, 4, 5].map((step, idx) => (
             <React.Fragment key={step}>
               <div className="flex flex-col items-center">
                 <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
@@ -164,10 +175,10 @@ export default function NewCampRegistration() {
                   {step < currentStep ? <CheckCircle className="w-5 h-5" /> : step}
                 </div>
                 <span className="text-xs mt-2 text-gray-600">
-                  {step === 1 ? 'Account' : step === 2 ? 'Details' : step === 3 ? 'Package' : 'Confirm'}
+                  {step === 1 ? 'Account' : step === 2 ? 'Details' : step === 3 ? 'Package' : step === 4 ? 'Payment' : 'Confirm'}
                 </span>
               </div>
-              {idx < 3 && (
+              {idx < 4 && (
                 <div className={`w-16 h-1 mx-2 ${
                   step < currentStep ? 'bg-orange-500' : 'bg-gray-200'
                 }`} />
@@ -319,8 +330,71 @@ export default function NewCampRegistration() {
               </div>
             )}
 
-            {/* Step 4: Confirmation */}
+            {/* Step 4: Payment Method */}
             {currentStep === 4 && (
+              <div className="space-y-6">
+                <div>
+                  <h2 className="text-2xl font-bold mb-2">Payment Information</h2>
+                  <p className="text-gray-600">Enter your payment details to start your trial</p>
+                </div>
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label>Cardholder Name *</Label>
+                    <Input
+                      placeholder="John Doe"
+                      value={formData.card_name}
+                      onChange={(e) => updateFormData('card_name', e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Card Number *</Label>
+                    <Input
+                      placeholder="1234 5678 9012 3456"
+                      value={formData.card_number}
+                      onChange={(e) => updateFormData('card_number', e.target.value)}
+                      maxLength={19}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Expiry Date *</Label>
+                      <Input
+                        placeholder="MM/YY"
+                        value={formData.card_expiry}
+                        onChange={(e) => updateFormData('card_expiry', e.target.value)}
+                        maxLength={5}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>CVV *</Label>
+                      <Input
+                        placeholder="123"
+                        type="password"
+                        value={formData.card_cvv}
+                        onChange={(e) => updateFormData('card_cvv', e.target.value)}
+                        maxLength={4}
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Billing Address</Label>
+                    <Input
+                      placeholder="123 Main St, City, State, ZIP"
+                      value={formData.billing_address}
+                      onChange={(e) => updateFormData('billing_address', e.target.value)}
+                    />
+                  </div>
+                  <div className="p-4 bg-green-50 rounded-lg border border-green-200">
+                    <p className="text-sm text-green-800">
+                      <strong>Secure Payment:</strong> Your card will not be charged during the 14-day trial period. You can cancel anytime before the trial ends.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Step 5: Confirmation */}
+            {currentStep === 5 && (
               <div className="space-y-6">
                 <div>
                   <h2 className="text-2xl font-bold mb-2">Review & Confirm</h2>
@@ -366,7 +440,7 @@ export default function NewCampRegistration() {
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 Back
               </Button>
-              {currentStep < 4 ? (
+              {currentStep < 5 ? (
                 <Button
                   onClick={handleNext}
                   className="bg-orange-500 hover:bg-orange-600"
