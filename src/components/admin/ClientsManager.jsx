@@ -11,7 +11,7 @@ import {
   TableHeader, TableRow 
 } from '@/components/ui/table';
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
 } from '@/components/ui/dialog';
 import { 
   Search, User, AlertTriangle, DollarSign, 
