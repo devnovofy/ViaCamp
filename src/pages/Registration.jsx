@@ -25,15 +25,15 @@ function RegistrationContent() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-orange-50">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-green-50">
       {/* Header */}
       <header className="bg-white border-b border-gray-100 sticky top-0 z-50">
         <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-orange-500 to-amber-500 rounded-xl flex items-center justify-center">
-              <span className="text-white font-bold text-lg">C</span>
+            <div className="w-10 h-10 bg-gradient-to-br from-green-600 to-emerald-600 rounded-xl flex items-center justify-center">
+              <span className="text-white font-bold text-lg">V</span>
             </div>
-            <span className="font-bold text-xl text-gray-900">Camp Registration</span>
+            <span className="font-bold text-xl text-gray-900">ViaCamp Registration</span>
           </div>
           <a href="#" className="text-sm text-gray-500 hover:text-gray-700">
             Need help?

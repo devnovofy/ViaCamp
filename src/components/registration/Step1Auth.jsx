@@ -5,7 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useRegistration } from './RegistrationContext';
-import { Mail, Lock, User, ArrowRight, Loader2, CheckCircle } from 'lucide-react';
+import { Mail, Lock, User, ArrowRight, Loader2, CheckCircle, Check, X, Edit2 } from 'lucide-react';
 
 export default function Step1Auth() {
   const { registrationData, updateData, nextStep } = useRegistration();
@@ -39,6 +39,31 @@ export default function Step1Auth() {
     setLoading(false);
   };
 
+  const handleEditEmail = () => {
+    setOtpSent(false);
+    setOtp('');
+    setOtpVerified(false);
+  };
+
+  const handleResendOtp = async () => {
+    setLoading(true);
+    await new Promise(r => setTimeout(r, 1000));
+    setLoading(false);
+  };
+
+  // Password validation
+  const validatePassword = (pass) => {
+    return {
+      length: pass.length >= 8,
+      uppercase: /[A-Z]/.test(pass),
+      lowercase: /[a-z]/.test(pass),
+      number: /[0-9]/.test(pass)
+    };
+  };
+
+  const passwordChecks = validatePassword(password);
+  const isPasswordValid = Object.values(passwordChecks).every(Boolean);
+
   const handleContinue = () => {
     updateData({
       parentEmail: email,
@@ -50,7 +75,7 @@ export default function Step1Auth() {
   };
 
   const isValid = mode === 'new' 
-    ? email && firstName && lastName && otpVerified
+    ? email && firstName && lastName && otpVerified && password && isPasswordValid
     : email && password;
 
   return (
@@ -64,8 +89,8 @@ export default function Step1Auth() {
         <CardContent className="p-6">
           <Tabs value={mode} onValueChange={setMode} className="w-full">
             <TabsList className="grid w-full grid-cols-2 mb-6">
-              <TabsTrigger value="returning" className="text-sm">Returning Family</TabsTrigger>
-              <TabsTrigger value="new" className="text-sm">New Family</TabsTrigger>
+              <TabsTrigger value="new" className="text-sm">Create Account</TabsTrigger>
+              <TabsTrigger value="returning" className="text-sm">Sign In</TabsTrigger>
             </TabsList>
 
             <TabsContent value="returning" className="space-y-4">
@@ -139,15 +164,29 @@ export default function Step1Auth() {
                     id="newEmail"
                     type="email"
                     placeholder="parent@email.com"
-                    className="pl-10"
+                    className="pl-10 pr-10"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    disabled={otpVerified}
+                    disabled={otpSent && !otpVerified}
                   />
-                  {otpVerified && (
+                  {otpVerified ? (
                     <CheckCircle className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-emerald-500" />
-                  )}
+                  ) : otpSent ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 h-8 px-2"
+                      onClick={handleEditEmail}
+                    >
+                      <Edit2 className="w-4 h-4 text-blue-600" />
+                    </Button>
+                  ) : null}
                 </div>
+                {otpSent && !otpVerified && (
+                  <p className="text-xs text-gray-500">
+                    Wrong email? Click the edit icon to change it
+                  </p>
+                )}
               </div>
 
               {!otpVerified && (
@@ -178,35 +217,93 @@ export default function Step1Auth() {
                         value={otp}
                         onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                       />
-                      <Button
-                        variant="outline"
-                        className="w-full"
-                        onClick={handleVerifyOtp}
-                        disabled={otp.length !== 6 || loading}
-                      >
-                        {loading ? (
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        ) : null}
-                        Verify Code
-                      </Button>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          className="flex-1"
+                          onClick={handleVerifyOtp}
+                          disabled={otp.length !== 6 || loading}
+                        >
+                          {loading ? (
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          ) : null}
+                          Verify Code
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          onClick={handleResendOtp}
+                          disabled={loading}
+                        >
+                          Resend
+                        </Button>
+                      </div>
                     </div>
                   )}
                 </>
               )}
 
               {otpVerified && (
-                <div className="space-y-2">
-                  <Label htmlFor="newPassword" className="text-sm font-medium">Create Password</Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <Input
-                      id="newPassword"
-                      type="password"
-                      placeholder="At least 8 characters"
-                      className="pl-10"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                    />
+                <div className="space-y-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="newPassword" className="text-sm font-medium">Create Password</Label>
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                      <Input
+                        id="newPassword"
+                        type="password"
+                        placeholder="Create a secure password"
+                        className="pl-10"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  
+                  {/* Password strength indicators */}
+                  <div className="space-y-2 p-3 bg-gray-50 rounded-lg">
+                    <p className="text-xs font-medium text-gray-700">Password must contain:</p>
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 text-xs">
+                        {passwordChecks.length ? (
+                          <Check className="w-4 h-4 text-green-600" />
+                        ) : (
+                          <X className="w-4 h-4 text-gray-400" />
+                        )}
+                        <span className={passwordChecks.length ? 'text-green-700' : 'text-gray-500'}>
+                          At least 8 characters
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs">
+                        {passwordChecks.uppercase ? (
+                          <Check className="w-4 h-4 text-green-600" />
+                        ) : (
+                          <X className="w-4 h-4 text-gray-400" />
+                        )}
+                        <span className={passwordChecks.uppercase ? 'text-green-700' : 'text-gray-500'}>
+                          One uppercase letter
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs">
+                        {passwordChecks.lowercase ? (
+                          <Check className="w-4 h-4 text-green-600" />
+                        ) : (
+                          <X className="w-4 h-4 text-gray-400" />
+                        )}
+                        <span className={passwordChecks.lowercase ? 'text-green-700' : 'text-gray-500'}>
+                          One lowercase letter
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs">
+                        {passwordChecks.number ? (
+                          <Check className="w-4 h-4 text-green-600" />
+                        ) : (
+                          <X className="w-4 h-4 text-gray-400" />
+                        )}
+                        <span className={passwordChecks.number ? 'text-green-700' : 'text-gray-500'}>
+                          One number
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}
@@ -214,13 +311,24 @@ export default function Step1Auth() {
           </Tabs>
 
           <Button
-            className="w-full mt-6 bg-orange-500 hover:bg-orange-600 text-white h-12 text-base font-medium"
+            className="w-full mt-6 bg-green-600 hover:bg-green-700 text-white h-12 text-base font-medium"
             onClick={handleContinue}
             disabled={!isValid}
           >
             Continue
             <ArrowRight className="w-4 h-4 ml-2" />
           </Button>
+          
+          {mode === 'returning' && (
+            <p className="text-center text-sm text-gray-500 mt-4">
+              <button
+                onClick={() => setMode('new')}
+                className="text-green-600 hover:text-green-700 font-medium"
+              >
+                Don't have an account? Create one now
+              </button>
+            </p>
+          )}
         </CardContent>
       </Card>
     </div>
