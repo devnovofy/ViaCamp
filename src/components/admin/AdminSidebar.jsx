@@ -20,6 +20,8 @@ const navItems = [
   { id: 'reports', label: 'Reports', icon: FileText },
   { id: 'checkin', label: 'Daily Check-In', icon: ClipboardCheck },
   { id: 'payments', label: 'Payments', icon: Calculator },
+  { id: 'policies', label: 'Policies & Terms', icon: FileText },
+  { id: 'transactions', label: 'Transaction Center', icon: Calculator },
   { id: 'business-profile', label: 'Business Profile', icon: Building2 },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
