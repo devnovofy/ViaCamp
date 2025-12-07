@@ -109,11 +109,11 @@ export default function SuperAdmin() {
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-orange-500 to-amber-500 rounded-xl flex items-center justify-center">
+              <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-500 rounded-xl flex items-center justify-center">
                 <Crown className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h1 className="font-bold text-xl text-white">CampOS Platform</h1>
+                <h1 className="font-bold text-xl text-white">ViaCamp Platform</h1>
                 <p className="text-xs text-slate-400">SaaS Management Console</p>
               </div>
             </div>
@@ -130,7 +130,7 @@ export default function SuperAdmin() {
       <main className="max-w-7xl mx-auto px-6 py-8">
         {/* Platform KPIs */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          <Card className="border-0 bg-gradient-to-br from-orange-500 to-amber-500 text-white">
+          <Card className="border-0 bg-gradient-to-br from-green-600 to-emerald-600 text-white">
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
@@ -238,7 +238,7 @@ export default function SuperAdmin() {
                         <TableRow key={org.id} className="border-white/10 hover:bg-white/5">
                           <TableCell>
                             <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center">
+                              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-green-500 to-emerald-500 flex items-center justify-center">
                                 <span className="text-white font-bold">
                                   {org.name.charAt(0)}
                                 </span>
@@ -304,7 +304,7 @@ export default function SuperAdmin() {
               <CardContent>
                 <div className="space-y-6">
                   <div className="grid grid-cols-3 gap-4">
-                    <Card className="bg-gradient-to-br from-orange-500 to-amber-500 text-white border-0">
+                    <Card className="bg-gradient-to-br from-green-600 to-emerald-600 text-white border-0">
                       <CardContent className="p-4">
                         <p className="text-sm text-white/80">Total Credits Used</p>
                         <p className="text-3xl font-bold">{integrationUsage.reduce((sum, u) => sum + (u.credits_consumed || 1), 0).toLocaleString()}</p>
@@ -334,7 +334,7 @@ export default function SuperAdmin() {
                       {topOrgsByUsage.length > 0 ? topOrgsByUsage.map((item, idx) => (
                         <div key={item.org.id} className="flex items-center justify-between p-4 bg-white/5 rounded-lg border border-white/10">
                           <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-orange-500 flex items-center justify-center">
+                            <div className="w-8 h-8 rounded-full bg-green-600 flex items-center justify-center">
                               <span className="text-sm font-bold text-white">#{idx + 1}</span>
                             </div>
                             <div>
@@ -343,7 +343,7 @@ export default function SuperAdmin() {
                             </div>
                           </div>
                           <div className="text-right">
-                            <p className="text-2xl font-bold text-orange-400">{item.credits.toLocaleString()}</p>
+                            <p className="text-2xl font-bold text-green-400">{item.credits.toLocaleString()}</p>
                             <p className="text-xs text-white/50">credits used</p>
                           </div>
                         </div>

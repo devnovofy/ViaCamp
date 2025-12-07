@@ -107,7 +107,7 @@ export default function NewCampRegistration() {
       return org;
     },
     onSuccess: (org) => {
-      toast.success('Welcome to CampOS! Your account is ready.');
+      toast.success('Welcome to ViaCamp! Your account is ready.');
       setTimeout(() => {
         window.location.href = createPageUrl(`Admin?org=${org.id}`);
       }, 2000);
@@ -156,10 +156,10 @@ export default function NewCampRegistration() {
         {/* Header */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-3 mb-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-orange-500 to-amber-500 rounded-xl flex items-center justify-center">
-              <span className="text-white font-bold text-xl">C</span>
+            <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-emerald-500 rounded-xl flex items-center justify-center">
+              <span className="text-white font-bold text-xl">V</span>
             </div>
-            <h1 className="text-3xl font-bold text-gray-900">CampOS</h1>
+            <h1 className="text-3xl font-bold text-gray-900">ViaCamp</h1>
           </div>
           <p className="text-gray-600">Complete Camp Management Platform</p>
         </div>
@@ -170,7 +170,7 @@ export default function NewCampRegistration() {
             <React.Fragment key={step}>
               <div className="flex flex-col items-center">
                 <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                  step <= currentStep ? 'bg-orange-500 text-white' : 'bg-gray-200 text-gray-400'
+                  step <= currentStep ? 'bg-green-600 text-white' : 'bg-gray-200 text-gray-400'
                 }`}>
                   {step < currentStep ? <CheckCircle className="w-5 h-5" /> : step}
                 </div>
@@ -180,7 +180,7 @@ export default function NewCampRegistration() {
               </div>
               {idx < 4 && (
                 <div className={`w-16 h-1 mx-2 ${
-                  step < currentStep ? 'bg-orange-500' : 'bg-gray-200'
+                  step < currentStep ? 'bg-green-600' : 'bg-gray-200'
                 }`} />
               )}
             </React.Fragment>
@@ -443,7 +443,7 @@ export default function NewCampRegistration() {
               {currentStep < 5 ? (
                 <Button
                   onClick={handleNext}
-                  className="bg-orange-500 hover:bg-orange-600"
+                  className="bg-green-600 hover:bg-green-700"
                 >
                   Continue
                   <ArrowRight className="w-4 h-4 ml-2" />
@@ -452,7 +452,7 @@ export default function NewCampRegistration() {
                 <Button
                   onClick={handleSubmit}
                   disabled={createOrgMutation.isPending}
-                  className="bg-orange-500 hover:bg-orange-600"
+                  className="bg-green-600 hover:bg-green-700"
                 >
                   {createOrgMutation.isPending ? 'Creating Account...' : 'Complete Registration'}
                 </Button>

@@ -343,7 +343,7 @@ export default function ClientsManager() {
         <div className="flex items-center gap-3">
           {selectedClients.size > 0 && (
             <>
-              <div className="flex items-center gap-2 px-3 py-1.5 bg-orange-100 text-orange-700 rounded-lg">
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-green-100 text-green-700 rounded-lg">
                 <span className="text-sm font-medium">{selectedClients.size} selected</span>
                 <Button
                   variant="ghost"
@@ -357,8 +357,8 @@ export default function ClientsManager() {
               <Button
                 onClick={() => setEmailDialogOpen(true)}
                 variant="outline"
-                className="border-blue-600 text-blue-600 hover:bg-blue-50"
-              >
+                className="border-green-600 text-green-600 hover:bg-green-50"
+                >
                 <Mail className="w-4 h-4 mr-2" />
                 Email Selected
               </Button>
@@ -366,7 +366,7 @@ export default function ClientsManager() {
           )}
           <Button
             onClick={() => setCreateClientDialogOpen(true)}
-            className="bg-orange-500 hover:bg-orange-600"
+            className="bg-green-600 hover:bg-green-700"
           >
             <UserPlus className="w-4 h-4 mr-2" />
             Create Client

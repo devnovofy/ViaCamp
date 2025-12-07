@@ -33,11 +33,11 @@ export default function AdminSidebar({ activeSection, onNavigate }) {
       {/* Logo */}
       <div className="p-6 border-b border-slate-700">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-gradient-to-br from-orange-500 to-amber-500 rounded-xl flex items-center justify-center">
-            <span className="text-white font-bold text-lg">C</span>
+          <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-500 rounded-xl flex items-center justify-center">
+            <span className="text-white font-bold text-lg">V</span>
           </div>
           <div>
-            <span className="text-white font-bold text-lg">Camp Admin</span>
+            <span className="text-white font-bold text-lg">ViaCamp Admin</span>
             <p className="text-slate-400 text-xs">Operations Portal</p>
           </div>
         </div>

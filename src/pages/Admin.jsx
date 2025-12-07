@@ -301,7 +301,7 @@ export default function Admin() {
       <AdminSidebar activeSection={activeSection} onNavigate={setActiveSection} />
       <main className="flex-1 p-8 overflow-auto">
         {currentOrg && (
-          <div className="mb-6 p-4 bg-gradient-to-r from-orange-500 to-amber-500 rounded-lg text-white">
+          <div className="mb-6 p-4 bg-gradient-to-r from-green-600 to-emerald-600 rounded-lg text-white">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <Building2 className="w-6 h-6" />

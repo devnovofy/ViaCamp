@@ -16,10 +16,10 @@ export default function Landing() {
       <header className="fixed top-0 left-0 right-0 bg-black/20 backdrop-blur-lg border-b border-white/10 z-50">
         <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-orange-500 to-amber-500 rounded-xl flex items-center justify-center">
+            <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-500 rounded-xl flex items-center justify-center">
               <Crown className="w-6 h-6 text-white" />
             </div>
-            <span className="font-bold text-xl text-white">CampOS</span>
+            <span className="font-bold text-xl text-white">ViaCamp</span>
           </div>
           <div className="flex items-center gap-4">
             <Link to={createPageUrl('SuperAdmin')}>
@@ -28,7 +28,7 @@ export default function Landing() {
               </Button>
             </Link>
             <Link to={createPageUrl('Home')}>
-              <Button className="bg-orange-500 hover:bg-orange-600">
+              <Button className="bg-green-600 hover:bg-green-700">
                 View Demo
               </Button>
             </Link>
@@ -44,14 +44,14 @@ export default function Landing() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
           >
-            <span className="inline-flex items-center gap-2 px-4 py-2 bg-orange-500/20 text-orange-400 rounded-full text-sm font-medium mb-6 border border-orange-500/30">
+            <span className="inline-flex items-center gap-2 px-4 py-2 bg-green-500/20 text-green-400 rounded-full text-sm font-medium mb-6 border border-green-500/30">
               <Sparkles className="w-4 h-4" />
               Complete Camp Management Platform
             </span>
             <h1 className="text-6xl md:text-7xl font-bold text-white mb-6 leading-tight">
               Run Your Camp Like
               <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-amber-500">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-green-500 to-emerald-500">
                 A Tech Company
               </span>
             </h1>
@@ -60,7 +60,7 @@ export default function Landing() {
               staff management, and parent communication in one beautiful system.
             </p>
             <div className="flex items-center justify-center gap-4">
-              <Button size="lg" className="bg-orange-500 hover:bg-orange-600 h-16 px-10 text-lg">
+              <Button size="lg" className="bg-green-600 hover:bg-green-700 h-16 px-10 text-lg">
                 Start Free Trial
                 <ArrowRight className="w-5 h-5 ml-2" />
               </Button>
@@ -90,7 +90,7 @@ export default function Landing() {
               >
                 <Card className="bg-white/5 border-white/10 backdrop-blur-lg">
                   <CardContent className="p-6 text-center">
-                    <stat.icon className="w-8 h-8 text-orange-500 mx-auto mb-3" />
+                    <stat.icon className="w-8 h-8 text-green-500 mx-auto mb-3" />
                     <p className="text-4xl font-bold text-white mb-2">{stat.value}</p>
                     <p className="text-slate-400">{stat.label}</p>
                   </CardContent>
@@ -151,8 +151,8 @@ export default function Landing() {
               >
                 <Card className="bg-white/5 border-white/10 backdrop-blur-lg h-full hover:bg-white/10 transition-colors">
                   <CardContent className="p-6">
-                    <div className="w-12 h-12 bg-orange-500/20 rounded-xl flex items-center justify-center mb-4">
-                      <feature.icon className="w-6 h-6 text-orange-500" />
+                    <div className="w-12 h-12 bg-green-500/20 rounded-xl flex items-center justify-center mb-4">
+                      <feature.icon className="w-6 h-6 text-green-500" />
                     </div>
                     <h3 className="text-xl font-semibold text-white mb-2">{feature.title}</h3>
                     <p className="text-slate-400">{feature.description}</p>
@@ -201,7 +201,7 @@ export default function Landing() {
                 key={i}
                 className={`${
                   plan.highlighted
-                    ? 'bg-gradient-to-br from-orange-500 to-amber-500 border-0 scale-105'
+                    ? 'bg-gradient-to-br from-green-600 to-emerald-600 border-0 scale-105'
                     : 'bg-white/5 border-white/10'
                 } backdrop-blur-lg`}
               >
@@ -223,7 +223,7 @@ export default function Landing() {
                   <ul className="space-y-3 mb-8">
                     {plan.features.map((feature, j) => (
                       <li key={j} className={`flex items-start gap-2 ${plan.highlighted ? 'text-white' : 'text-slate-300'}`}>
-                        <CheckCircle2 className={`w-5 h-5 flex-shrink-0 mt-0.5 ${plan.highlighted ? 'text-white' : 'text-orange-500'}`} />
+                        <CheckCircle2 className={`w-5 h-5 flex-shrink-0 mt-0.5 ${plan.highlighted ? 'text-white' : 'text-green-500'}`} />
                         {feature}
                       </li>
                     ))}
@@ -231,8 +231,8 @@ export default function Landing() {
                   <Button
                     className={`w-full ${
                       plan.highlighted
-                        ? 'bg-white text-orange-500 hover:bg-white/90'
-                        : 'bg-orange-500 hover:bg-orange-600'
+                        ? 'bg-white text-green-600 hover:bg-white/90'
+                        : 'bg-green-600 hover:bg-green-700'
                     }`}
                   >
                     {plan.cta}
@@ -247,14 +247,14 @@ export default function Landing() {
       {/* CTA */}
       <section className="py-20 px-4">
         <div className="max-w-4xl mx-auto text-center">
-          <div className="bg-gradient-to-br from-orange-500 to-amber-500 rounded-3xl p-12">
+          <div className="bg-gradient-to-br from-green-600 to-emerald-600 rounded-3xl p-12">
             <h2 className="text-4xl font-bold text-white mb-6">
               Ready to Transform Your Camp?
             </h2>
             <p className="text-xl text-white/90 mb-8">
-              Join the camps already using CampOS to streamline operations
+              Join the camps already using ViaCamp to streamline operations
             </p>
-            <Button size="lg" className="bg-white text-orange-500 hover:bg-white/90 h-16 px-12 text-xl">
+            <Button size="lg" className="bg-white text-green-600 hover:bg-white/90 h-16 px-12 text-xl">
               Start Your Free Trial
               <ArrowRight className="w-6 h-6 ml-2" />
             </Button>
@@ -265,7 +265,7 @@ export default function Landing() {
       {/* Footer */}
       <footer className="border-t border-white/10 py-12">
         <div className="max-w-6xl mx-auto px-4 text-center">
-          <p className="text-slate-400">© 2025 CampOS. All rights reserved.</p>
+          <p className="text-slate-400">© 2025 ViaCamp. All rights reserved.</p>
         </div>
       </footer>
     </div>

@@ -11,15 +11,15 @@ import { motion } from 'framer-motion';
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-orange-50">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-green-50">
       {/* Header */}
       <header className="fixed top-0 left-0 right-0 bg-white/80 backdrop-blur-lg border-b border-gray-100 z-50">
         <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-orange-500 to-amber-500 rounded-xl flex items-center justify-center">
+            <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-500 rounded-xl flex items-center justify-center">
               <Sun className="w-6 h-6 text-white" />
             </div>
-            <span className="font-bold text-xl text-gray-900">Summer Camp</span>
+            <span className="font-bold text-xl text-gray-900">ViaCamp</span>
           </div>
           <div className="flex items-center gap-4">
             <Link to={createPageUrl('Dashboard')}>
@@ -29,7 +29,7 @@ export default function Home() {
               <Button variant="ghost">Staff Login</Button>
             </Link>
             <Link to={createPageUrl('Registration')}>
-              <Button className="bg-orange-500 hover:bg-orange-600">
+              <Button className="bg-green-600 hover:bg-green-700">
                 Register Now
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
@@ -47,13 +47,13 @@ export default function Home() {
             transition={{ duration: 0.6 }}
             className="text-center"
           >
-            <span className="inline-block px-4 py-2 bg-orange-100 text-orange-700 rounded-full text-sm font-medium mb-6">
+            <span className="inline-block px-4 py-2 bg-green-100 text-green-700 rounded-full text-sm font-medium mb-6">
               Summer 2025 Registration Open
             </span>
             <h1 className="text-5xl md:text-6xl font-bold text-gray-900 mb-6 leading-tight">
               Create Unforgettable
               <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-amber-500">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-green-600 to-emerald-600">
                 Summer Memories
               </span>
             </h1>
@@ -62,7 +62,7 @@ export default function Home() {
             </p>
             <div className="flex items-center justify-center gap-4">
               <Link to={createPageUrl('Registration')}>
-                <Button size="lg" className="bg-orange-500 hover:bg-orange-600 h-14 px-8 text-lg">
+                <Button size="lg" className="bg-green-600 hover:bg-green-700 h-14 px-8 text-lg">
                   Start Registration
                   <ArrowRight className="w-5 h-5 ml-2" />
                 </Button>
@@ -141,8 +141,8 @@ export default function Home() {
               >
                 <Card className="border-0 shadow-lg h-full hover:shadow-xl transition-shadow">
                   <CardContent className="p-6">
-                    <div className="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center mb-4">
-                      <feature.icon className="w-6 h-6 text-orange-600" />
+                    <div className="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center mb-4">
+                      <feature.icon className="w-6 h-6 text-green-600" />
                     </div>
                     <h3 className="text-lg font-semibold text-gray-900 mb-2">{feature.title}</h3>
                     <p className="text-gray-500">{feature.description}</p>
@@ -190,7 +190,7 @@ export default function Home() {
               >
                 <div className="flex gap-1 mb-4">
                   {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="w-5 h-5 fill-orange-400 text-orange-400" />
+                    <Star key={i} className="w-5 h-5 fill-green-400 text-green-400" />
                   ))}
                 </div>
                 <p className="text-lg mb-4">&quot;{testimonial.quote}&quot;</p>
@@ -214,7 +214,7 @@ export default function Home() {
             Spots fill up fast! Secure your child's place at camp today.
           </p>
           <Link to={createPageUrl('Registration')}>
-            <Button size="lg" className="bg-orange-500 hover:bg-orange-600 h-16 px-12 text-xl">
+            <Button size="lg" className="bg-green-600 hover:bg-green-700 h-16 px-12 text-xl">
               Start Registration Now
               <ArrowRight className="w-6 h-6 ml-2" />
             </Button>
@@ -227,13 +227,13 @@ export default function Home() {
         <div className="max-w-6xl mx-auto px-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-orange-500 to-amber-500 rounded-xl flex items-center justify-center">
+              <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-500 rounded-xl flex items-center justify-center">
                 <Sun className="w-6 h-6 text-white" />
               </div>
-              <span className="font-bold text-xl text-gray-900">Summer Camp</span>
+              <span className="font-bold text-xl text-gray-900">ViaCamp</span>
             </div>
             <p className="text-gray-400 text-sm">
-              © 2025 Summer Camp. All rights reserved.
+              © 2025 ViaCamp. All rights reserved.
             </p>
           </div>
         </div>

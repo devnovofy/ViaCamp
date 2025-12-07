@@ -218,7 +218,7 @@ export default function PaymentsManager() {
             </div>
             <Button
               onClick={() => openTaxDialog()}
-              className="bg-orange-500 hover:bg-orange-600"
+              className="bg-green-600 hover:bg-green-700"
             >
               <Plus className="w-4 h-4 mr-2" />
               Add Tax
@@ -388,7 +388,7 @@ export default function PaymentsManager() {
         <Button
           onClick={handleSaveSettings}
           disabled={saveSettingsMutation.isPending}
-          className="bg-orange-500 hover:bg-orange-600"
+          className="bg-green-600 hover:bg-green-700"
         >
           {saveSettingsMutation.isPending ? 'Saving...' : 'Save Payment Settings'}
         </Button>
@@ -489,7 +489,7 @@ export default function PaymentsManager() {
             <Button
               onClick={handleTaxSubmit}
               disabled={!taxForm.name || !taxForm.percentage || createTaxMutation.isPending || updateTaxMutation.isPending}
-              className="bg-orange-500 hover:bg-orange-600"
+              className="bg-green-600 hover:bg-green-700"
             >
               {editingTax ? 'Update Tax' : 'Add Tax'}
             </Button>
