@@ -14,9 +14,10 @@ import {
 } from '@/components/ui/dialog';
 import { 
   Search, User, AlertTriangle, DollarSign, 
-  CheckCircle2, Clock, ChevronRight, UserPlus, FileEdit
+  CheckCircle2, Clock, ChevronRight, UserPlus, FileEdit, Download, Filter
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import CreateClientDialog from './CreateClientDialog';
 import AdminRegistrationDialog from './AdminRegistrationDialog';
 
@@ -26,6 +27,9 @@ export default function ClientsManager() {
   const [createClientDialogOpen, setCreateClientDialogOpen] = useState(false);
   const [registrationDialogOpen, setRegistrationDialogOpen] = useState(false);
   const [registrationClient, setRegistrationClient] = useState(null);
+  const [filterLocation, setFilterLocation] = useState('');
+  const [filterActivity, setFilterActivity] = useState('');
+  const [filterStatus, setFilterStatus] = useState('all');
 
   const { data: campers = [] } = useQuery({
     queryKey: ['admin-campers'],
@@ -37,26 +41,67 @@ export default function ClientsManager() {
     queryFn: () => base44.entities.Order.list()
   });
 
+  const { data: locations = [] } = useQuery({
+    queryKey: ['locations'],
+    queryFn: () => base44.entities.CampLocation.list()
+  });
+
+  const { data: registrations = [] } = useQuery({
+    queryKey: ['registrations'],
+    queryFn: () => base44.entities.Registration.list()
+  });
+
+  const { data: sessions = [] } = useQuery({
+    queryKey: ['sessions'],
+    queryFn: () => base44.entities.CampSession.list()
+  });
+
+  const { data: programs = [] } = useQuery({
+    queryKey: ['programs'],
+    queryFn: () => base44.entities.Program.list()
+  });
+
+  const { data: activities = [] } = useQuery({
+    queryKey: ['activities'],
+    queryFn: () => base44.entities.SessionActivity.list()
+  });
+
+  const { data: activitySelections = [] } = useQuery({
+    queryKey: ['activity-selections'],
+    queryFn: () => base44.entities.ActivitySelection.list()
+  });
+
   // Group campers by parent email
   const familyData = campers.reduce((acc, camper) => {
     const email = camper.parent_email;
     if (!acc[email]) {
+      const familyOrders = orders.filter(o => o.parent_email === email);
+      const familyRegistrations = registrations.filter(r => r.parent_email === email);
+      
       acc[email] = {
         email,
         campers: [],
-        orders: orders.filter(o => o.parent_email === email),
+        orders: familyOrders,
+        registrations: familyRegistrations,
         medicalComplete: true,
-        balance: 0
+        balance: 0,
+        totalIncome: 0,
+        lastPurchaseDate: null,
+        accountCreated: camper.created_date
       };
     }
     acc[email].campers.push(camper);
     if (!camper.medical_form_complete) {
       acc[email].medicalComplete = false;
     }
+    // Track earliest account creation
+    if (camper.created_date && (!acc[email].accountCreated || camper.created_date < acc[email].accountCreated)) {
+      acc[email].accountCreated = camper.created_date;
+    }
     return acc;
   }, {});
 
-  // Calculate balances
+  // Calculate balances and income
   Object.values(familyData).forEach(family => {
     family.balance = family.orders.reduce((sum, o) => {
       if (o.payment_status !== 'paid') {
@@ -64,30 +109,84 @@ export default function ClientsManager() {
       }
       return sum;
     }, 0);
+    
+    family.totalIncome = family.orders.reduce((sum, o) => sum + (o.total || 0), 0);
+    
+    // Find last purchase date
+    const orderDates = family.orders.map(o => o.created_date).filter(Boolean);
+    if (orderDates.length > 0) {
+      family.lastPurchaseDate = orderDates.sort().reverse()[0];
+    }
   });
 
-  const families = Object.values(familyData).filter(f => 
-    !searchTerm || 
-    f.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    f.campers.some(c => 
-      `${c.first_name} ${c.last_name}`.toLowerCase().includes(searchTerm.toLowerCase())
-    )
-  );
+  const families = Object.values(familyData).filter(f => {
+    // Search filter
+    const matchesSearch = !searchTerm || 
+      f.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      f.campers.some(c => 
+        `${c.first_name} ${c.last_name}`.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    
+    // Location filter
+    const matchesLocation = !filterLocation || f.registrations.some(reg => {
+      const session = sessions.find(s => s.id === reg.session_id);
+      const program = programs.find(p => p.id === session?.program_id);
+      return program?.location_id === filterLocation;
+    });
+    
+    // Activity filter
+    const matchesActivity = !filterActivity || f.campers.some(camper => {
+      return activitySelections.some(sel => 
+        sel.camper_id === camper.id && sel.activity_id === filterActivity
+      );
+    });
+    
+    // Status filter
+    const matchesStatus = filterStatus === 'all' || 
+      (filterStatus === 'outstanding' && f.balance > 0) ||
+      (filterStatus === 'paid' && f.balance === 0 && f.orders.length > 0) ||
+      (filterStatus === 'no_orders' && f.orders.length === 0);
+    
+    return matchesSearch && matchesLocation && matchesActivity && matchesStatus;
+  });
+
+  const exportToCSV = () => {
+    const headers = [
+      'Email', 'Account Created', 'Campers', 'Total Income', 
+      'Balance', 'Balance Status', 'Last Purchase Date', 
+      'Registration Status', 'Medical Complete'
+    ];
+    
+    const rows = families.map(family => [
+      family.email,
+      family.accountCreated ? format(parseISO(family.accountCreated), 'MM/dd/yyyy') : 'N/A',
+      family.campers.map(c => `${c.first_name} ${c.last_name}`).join('; '),
+      `$${family.totalIncome.toFixed(2)}`,
+      `$${family.balance.toFixed(2)}`,
+      family.balance > 0 ? 'Outstanding' : 'Paid',
+      family.lastPurchaseDate ? format(parseISO(family.lastPurchaseDate), 'MM/dd/yyyy') : 'N/A',
+      family.orders.length > 0 ? (family.orders.some(o => o.payment_status === 'pending') ? 'Pending' : 'Complete') : 'No Orders',
+      family.medicalComplete ? 'Yes' : 'No'
+    ]);
+
+    const csv = [
+      headers.join(','),
+      ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
+    ].join('\n');
+
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `clients-export-${format(new Date(), 'yyyy-MM-dd')}.csv`;
+    a.click();
+  };
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900">Clients</h1>
         <div className="flex items-center gap-3">
-          <div className="relative w-80">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <Input
-              placeholder="Search by name or email..."
-              className="pl-10"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
           <Button
             onClick={() => setCreateClientDialogOpen(true)}
             className="bg-orange-500 hover:bg-orange-600"
@@ -95,8 +194,83 @@ export default function ClientsManager() {
             <UserPlus className="w-4 h-4 mr-2" />
             Create Client
           </Button>
+          <Button
+            onClick={exportToCSV}
+            variant="outline"
+            className="border-emerald-600 text-emerald-600 hover:bg-emerald-50"
+          >
+            <Download className="w-4 h-4 mr-2" />
+            Export CSV
+          </Button>
         </div>
       </div>
+
+      {/* Filters */}
+      <Card className="border-0 shadow-md">
+        <CardContent className="p-4">
+          <div className="flex items-center gap-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Input
+                placeholder="Search by name or email..."
+                className="pl-10"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+            
+            <Select value={filterLocation} onValueChange={setFilterLocation}>
+              <SelectTrigger className="w-48">
+                <SelectValue placeholder="All Locations" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={null}>All Locations</SelectItem>
+                {locations.map(loc => (
+                  <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={filterActivity} onValueChange={setFilterActivity}>
+              <SelectTrigger className="w-48">
+                <SelectValue placeholder="All Activities" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={null}>All Activities</SelectItem>
+                {activities.map(act => (
+                  <SelectItem key={act.id} value={act.id}>{act.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={filterStatus} onValueChange={setFilterStatus}>
+              <SelectTrigger className="w-48">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Statuses</SelectItem>
+                <SelectItem value="outstanding">Outstanding Balance</SelectItem>
+                <SelectItem value="paid">Paid Up</SelectItem>
+                <SelectItem value="no_orders">No Orders</SelectItem>
+              </SelectContent>
+            </Select>
+
+            {(filterLocation || filterActivity || filterStatus !== 'all') && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setFilterLocation('');
+                  setFilterActivity('');
+                  setFilterStatus('all');
+                }}
+              >
+                Clear
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
       <Card className="border-0 shadow-md">
         <CardContent className="p-0">
@@ -104,9 +278,13 @@ export default function ClientsManager() {
             <TableHeader>
               <TableRow>
                 <TableHead>Family</TableHead>
+                <TableHead>Account Created</TableHead>
                 <TableHead>Campers</TableHead>
-                <TableHead>Registration Status</TableHead>
+                <TableHead>Total Income</TableHead>
                 <TableHead>Balance</TableHead>
+                <TableHead>Balance Status</TableHead>
+                <TableHead>Last Purchase</TableHead>
+                <TableHead>Registration</TableHead>
                 <TableHead>Medical</TableHead>
                 <TableHead className="w-20"></TableHead>
               </TableRow>
@@ -124,10 +302,15 @@ export default function ClientsManager() {
                       <div>
                         <p className="font-medium">{family.email}</p>
                         <p className="text-sm text-gray-500">
-                          {family.orders.length} order(s)
+                          {family.campers.length} camper(s)
                         </p>
                       </div>
                     </div>
+                  </TableCell>
+                  <TableCell>
+                    <span className="text-sm text-gray-600">
+                      {family.accountCreated ? format(parseISO(family.accountCreated), 'MMM d, yyyy') : 'N/A'}
+                    </span>
                   </TableCell>
                   <TableCell>
                     <div className="flex -space-x-2">
@@ -150,6 +333,34 @@ export default function ClientsManager() {
                     </div>
                   </TableCell>
                   <TableCell>
+                    <span className="font-medium text-emerald-600">
+                      ${family.totalIncome.toFixed(2)}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    {family.balance > 0 ? (
+                      <span className="font-medium text-red-600">
+                        ${family.balance.toFixed(2)}
+                      </span>
+                    ) : (
+                      <span className="text-emerald-600">$0.00</span>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {family.balance > 0 ? (
+                      <Badge className="bg-red-100 text-red-700">Outstanding</Badge>
+                    ) : family.orders.length > 0 ? (
+                      <Badge className="bg-emerald-100 text-emerald-700">Paid</Badge>
+                    ) : (
+                      <Badge variant="secondary">No Orders</Badge>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <span className="text-sm text-gray-600">
+                      {family.lastPurchaseDate ? format(parseISO(family.lastPurchaseDate), 'MMM d, yyyy') : 'N/A'}
+                    </span>
+                  </TableCell>
+                  <TableCell>
                     {family.orders.length > 0 ? (
                       family.orders.some(o => o.payment_status === 'pending') ? (
                         <Badge className="bg-amber-100 text-amber-700">
@@ -164,15 +375,6 @@ export default function ClientsManager() {
                       )
                     ) : (
                       <Badge variant="secondary">No Orders</Badge>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {family.balance > 0 ? (
-                      <span className="font-medium text-red-600">
-                        ${family.balance.toFixed(2)}
-                      </span>
-                    ) : (
-                      <span className="text-emerald-600">$0.00</span>
                     )}
                   </TableCell>
                   <TableCell>
