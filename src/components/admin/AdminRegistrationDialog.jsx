@@ -16,7 +16,7 @@ import {
   Heart, DollarSign, AlertTriangle, CheckCircle2 
 } from 'lucide-react';
 
-const STEPS = ['Campers', 'Sessions', 'Merchandise', 'Medical', 'Review'];
+const STEPS = ['Campers', 'Sessions', 'Merchandise', 'Medical', 'Payment'];
 
 export default function AdminRegistrationDialog({ client, open, onClose }) {
   const queryClient = useQueryClient();
@@ -27,7 +27,9 @@ export default function AdminRegistrationDialog({ client, open, onClose }) {
     selectedSessions: {},
     selectedMerchandise: [],
     medicalInfo: {},
-    overrideCapacity: false
+    overrideCapacity: false,
+    paymentMethod: 'cash',
+    paymentNotes: ''
   });
 
   const { data: locations = [] } = useQuery({
@@ -115,22 +117,49 @@ export default function AdminRegistrationDialog({ client, open, onClose }) {
       });
 
       // Create order
+      const paymentStatus = data.paymentMethod === 'paid' ? 'paid' : 'pending';
       await base44.entities.Order.create({
         parent_email: data.parent_email,
         items: [],
         total,
-        payment_status: 'pending',
+        payment_status: paymentStatus,
         waivers_signed: true
       });
 
-      // Create pending payment
+      // Create payment record
       await base44.entities.Payment.create({
         parent_email: data.parent_email,
         amount: total,
-        status: 'pending_approval',
-        method: 'admin_registration',
-        notes: 'Admin-created registration - awaiting payment approval'
+        status: data.paymentMethod === 'paid' ? 'completed' : 'pending_approval',
+        method: data.paymentMethod,
+        notes: data.paymentNotes || 'Admin-created registration'
       });
+
+      // Create health records if medical info provided
+      for (const camper of createdCampers) {
+        const camperMedical = data.medicalInfo[camper.id];
+        if (camperMedical) {
+          await base44.entities.HealthRecord.create({
+            camper_id: camper.id,
+            parent_email: data.parent_email,
+            allergies: camperMedical.allergies || {},
+            medical_conditions: camperMedical.medical_conditions || [],
+            medications: camperMedical.medications || [],
+            emergency_contacts: camperMedical.emergency_contacts || [],
+            doctor_info: camperMedical.doctor_info || {},
+            insurance_info: camperMedical.insurance_info || {},
+            dietary_restrictions: camperMedical.dietary_restrictions || [],
+            special_needs: camperMedical.special_needs || '',
+            consent_to_treat: camperMedical.consent_to_treat || false,
+            form_completed: true
+          });
+          
+          // Update camper medical status
+          await base44.entities.Camper.update(camper.id, {
+            medical_form_complete: true
+          });
+        }
+      }
 
       return { success: true };
     },
@@ -154,7 +183,9 @@ export default function AdminRegistrationDialog({ client, open, onClose }) {
       selectedSessions: {},
       selectedMerchandise: [],
       medicalInfo: {},
-      overrideCapacity: false
+      overrideCapacity: false,
+      paymentMethod: 'cash',
+      paymentNotes: ''
     });
   };
 
@@ -244,12 +275,15 @@ export default function AdminRegistrationDialog({ client, open, onClose }) {
             />
           )}
 
-          {/* Step 4: Review */}
+          {/* Step 4: Payment */}
           {currentStep === 4 && (
-            <ReviewStep
+            <PaymentStep
               data={registrationData}
               sessions={sessions}
               merchandise={merchandise}
+              onChange={(paymentMethod, paymentNotes) => 
+                setRegistrationData({ ...registrationData, paymentMethod, paymentNotes })
+              }
             />
           )}
         </div>
@@ -567,21 +601,158 @@ function MerchandiseStep({ data, merchandise, onChange }) {
 }
 
 function MedicalStep({ data, onChange }) {
+  const [activeCamperIndex, setActiveCamperIndex] = useState(0);
+  const [medicalInfo, setMedicalInfo] = useState(data.medicalInfo);
+  
+  const activeCamper = data.campers[activeCamperIndex];
+  const camperMedical = medicalInfo[activeCamperIndex] || {
+    allergies: { food: [], environmental: [], medication: [] },
+    medical_conditions: [],
+    medications: [],
+    emergency_contacts: [{ name: '', phone: '', relationship: '', is_primary: true }],
+    doctor_info: { name: '', phone: '', clinic: '' },
+    insurance_info: { provider: '', policy_number: '', group_number: '' },
+    dietary_restrictions: [],
+    special_needs: '',
+    consent_to_treat: false
+  };
+
+  useEffect(() => {
+    onChange(medicalInfo);
+  }, [medicalInfo]);
+
+  const updateField = (field, value) => {
+    setMedicalInfo({
+      ...medicalInfo,
+      [activeCamperIndex]: {
+        ...camperMedical,
+        [field]: value
+      }
+    });
+  };
+
   return (
     <div className="space-y-4">
-      <h3 className="text-lg font-semibold">Medical Information (Optional)</h3>
+      <h3 className="text-lg font-semibold">Medical Information</h3>
+      
+      {data.campers.length > 1 && (
+        <div className="flex gap-2">
+          {data.campers.map((camper, index) => (
+            <Button
+              key={index}
+              variant={activeCamperIndex === index ? "default" : "outline"}
+              size="sm"
+              onClick={() => setActiveCamperIndex(index)}
+            >
+              {camper.first_name}
+            </Button>
+          ))}
+        </div>
+      )}
+
       <Card className="bg-blue-50 border-blue-200">
-        <CardContent className="p-4">
-          <p className="text-sm text-blue-800">
-            Medical information can be collected later. Parents will be prompted to complete medical forms via their dashboard.
+        <CardContent className="p-3">
+          <p className="text-xs text-blue-800">
+            Optional: Fill out medical forms now, or skip and parents can complete them later via their dashboard.
           </p>
         </CardContent>
       </Card>
+
+      <div className="space-y-4">
+        <div>
+          <Label>Allergies</Label>
+          <Textarea
+            placeholder="List any food, environmental, or medication allergies..."
+            value={camperMedical.allergies.food?.join(', ') || ''}
+            onChange={(e) => updateField('allergies', {
+              ...camperMedical.allergies,
+              food: e.target.value.split(',').map(s => s.trim()).filter(Boolean)
+            })}
+            className="h-20"
+          />
+        </div>
+
+        <div>
+          <Label>Medical Conditions</Label>
+          <Textarea
+            placeholder="List any medical conditions (e.g., Asthma, Diabetes)..."
+            value={camperMedical.medical_conditions?.join(', ') || ''}
+            onChange={(e) => updateField('medical_conditions', 
+              e.target.value.split(',').map(s => s.trim()).filter(Boolean)
+            )}
+            className="h-20"
+          />
+        </div>
+
+        <div>
+          <Label>Current Medications</Label>
+          <Textarea
+            placeholder="List medications and dosages..."
+            value={camperMedical.medications?.map(m => `${m.name} - ${m.dosage}`).join(', ') || ''}
+            onChange={(e) => {
+              const meds = e.target.value.split(',').map(s => s.trim()).filter(Boolean).map(text => {
+                const [name, dosage] = text.split('-').map(s => s.trim());
+                return { name, dosage: dosage || '' };
+              });
+              updateField('medications', meds);
+            }}
+            className="h-20"
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label>Emergency Contact Name</Label>
+            <Input
+              value={camperMedical.emergency_contacts?.[0]?.name || ''}
+              onChange={(e) => updateField('emergency_contacts', [{
+                ...camperMedical.emergency_contacts?.[0],
+                name: e.target.value
+              }])}
+            />
+          </div>
+          <div>
+            <Label>Emergency Contact Phone</Label>
+            <Input
+              value={camperMedical.emergency_contacts?.[0]?.phone || ''}
+              onChange={(e) => updateField('emergency_contacts', [{
+                ...camperMedical.emergency_contacts?.[0],
+                phone: e.target.value
+              }])}
+            />
+          </div>
+        </div>
+
+        <div>
+          <Label>Special Needs / Accommodations</Label>
+          <Textarea
+            placeholder="Any special accommodations needed..."
+            value={camperMedical.special_needs || ''}
+            onChange={(e) => updateField('special_needs', e.target.value)}
+            className="h-20"
+          />
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Checkbox
+            checked={camperMedical.consent_to_treat}
+            onCheckedChange={(checked) => updateField('consent_to_treat', checked)}
+          />
+          <Label>Consent to emergency medical treatment</Label>
+        </div>
+      </div>
     </div>
   );
 }
 
-function ReviewStep({ data, sessions, merchandise }) {
+function PaymentStep({ data, sessions, merchandise, onChange }) {
+  const [paymentMethod, setPaymentMethod] = useState(data.paymentMethod || 'cash');
+  const [paymentNotes, setPaymentNotes] = useState(data.paymentNotes || '');
+
+  useEffect(() => {
+    onChange(paymentMethod, paymentNotes);
+  }, [paymentMethod, paymentNotes]);
+
   const calculateTotal = () => {
     let total = 0;
     Object.values(data.selectedSessions).forEach(sessionIds => {
@@ -596,9 +767,14 @@ function ReviewStep({ data, sessions, merchandise }) {
     return total;
   };
 
+  const medicalCompletedCount = Object.keys(data.medicalInfo).filter(key => {
+    const info = data.medicalInfo[key];
+    return info && (info.allergies?.food?.length > 0 || info.medical_conditions?.length > 0 || info.consent_to_treat);
+  }).length;
+
   return (
     <div className="space-y-4">
-      <h3 className="text-lg font-semibold">Review & Confirm</h3>
+      <h3 className="text-lg font-semibold">Payment & Review</h3>
       
       <Card>
         <CardContent className="p-4 space-y-3">
@@ -629,21 +805,76 @@ function ReviewStep({ data, sessions, merchandise }) {
               <p className="font-medium">{data.selectedMerchandise.length} items</p>
             </div>
           )}
+
+          {medicalCompletedCount > 0 && (
+            <div>
+              <p className="text-sm text-gray-500">Medical Forms</p>
+              <p className="font-medium text-emerald-600">{medicalCompletedCount} of {data.campers.length} completed</p>
+            </div>
+          )}
         </CardContent>
       </Card>
 
       <Card className="border-orange-200 bg-orange-50">
         <CardContent className="p-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <DollarSign className="w-5 h-5 text-orange-600" />
               <span className="font-semibold text-orange-900">Total Amount</span>
             </div>
             <span className="text-2xl font-bold text-orange-900">${calculateTotal().toFixed(2)}</span>
           </div>
-          <p className="text-xs text-orange-700 mt-2">
-            Payment status will be set to "Pending Approval" in client's financial records
-          </p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="p-4 space-y-4">
+          <div>
+            <Label>Payment Method</Label>
+            <Select value={paymentMethod} onValueChange={setPaymentMethod}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="cash">Cash</SelectItem>
+                <SelectItem value="check">Check</SelectItem>
+                <SelectItem value="card">Credit/Debit Card</SelectItem>
+                <SelectItem value="transfer">Bank Transfer</SelectItem>
+                <SelectItem value="paid">Mark as Paid</SelectItem>
+                <SelectItem value="pending">Leave as Pending</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label>Payment Notes</Label>
+            <Textarea
+              placeholder="Add notes about the payment (optional)..."
+              value={paymentNotes}
+              onChange={(e) => setPaymentNotes(e.target.value)}
+              className="h-20"
+            />
+          </div>
+
+          {paymentMethod === 'paid' && (
+            <Card className="bg-emerald-50 border-emerald-200">
+              <CardContent className="p-3">
+                <p className="text-sm text-emerald-800">
+                  ✓ Registration will be marked as fully paid
+                </p>
+              </CardContent>
+            </Card>
+          )}
+
+          {paymentMethod === 'pending' && (
+            <Card className="bg-amber-50 border-amber-200">
+              <CardContent className="p-3">
+                <p className="text-sm text-amber-800">
+                  ⏱ Payment status will be "Pending Approval" - requires follow-up
+                </p>
+              </CardContent>
+            </Card>
+          )}
         </CardContent>
       </Card>
     </div>
