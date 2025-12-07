@@ -90,15 +90,22 @@ export default function ClientsManager() {
     queryFn: () => base44.entities.EmailTemplate.list()
   });
 
+  const { data: users = [] } = useQuery({
+    queryKey: ['users'],
+    queryFn: () => base44.entities.User.list()
+  });
+
   // Group campers by parent email
   const familyData = campers.reduce((acc, camper) => {
     const email = camper.parent_email;
     if (!acc[email]) {
       const familyOrders = orders.filter(o => o.parent_email === email);
       const familyRegistrations = registrations.filter(r => r.parent_email === email);
+      const user = users.find(u => u.email === email);
       
       acc[email] = {
         email,
+        fullName: user?.full_name || email,
         campers: [],
         orders: familyOrders,
         registrations: familyRegistrations,
@@ -468,21 +475,20 @@ export default function ClientsManager() {
                       onCheckedChange={() => toggleSelectClient(family.email)}
                     />
                   </TableCell>
-                  <TableCell 
-                    className="cursor-pointer"
-                    onClick={() => setSelectedClient(family)}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center">
-                        <User className="w-5 h-5 text-slate-500" />
+                  <TableCell>
+                    <Link to={createPageUrl(`ClientDetails?email=${family.email}`)}>
+                      <div className="flex items-center gap-3 hover:opacity-70 transition-opacity">
+                        <div className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center">
+                          <User className="w-5 h-5 text-slate-500" />
+                        </div>
+                        <div>
+                          <p className="font-medium text-blue-600 hover:underline">{family.fullName}</p>
+                          <p className="text-sm text-gray-500">
+                            {family.campers.length} camper(s)
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="font-medium">{family.email}</p>
-                        <p className="text-sm text-gray-500">
-                          {family.campers.length} camper(s)
-                        </p>
-                      </div>
-                    </div>
+                    </Link>
                   </TableCell>
                   <TableCell 
                     className="cursor-pointer"
