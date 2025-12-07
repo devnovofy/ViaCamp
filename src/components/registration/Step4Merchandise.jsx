@@ -8,6 +8,7 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { ShoppingBag, Plus, Minus, ArrowRight, ArrowLeft, Package } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import AIRecommendations from './AIRecommendations';
 
 export default function Step4Merchandise() {
   const { registrationData, updateData, nextStep, prevStep } = useRegistration();
@@ -79,6 +80,17 @@ export default function Step4Merchandise() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Products */}
         <div className="lg:col-span-2 space-y-8">
+          {/* AI Recommendations */}
+          {registrationData.campers.length > 0 && (
+            <AIRecommendations
+              camper={registrationData.campers[0]}
+              merchandise={merchandise}
+              type="merchandise"
+              onSelect={(item) => addToCart(item)}
+            />
+          )}
+
+
           {Object.entries(groupedMerchandise).map(([category, items]) => (
             <div key={category}>
               <h2 className="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">

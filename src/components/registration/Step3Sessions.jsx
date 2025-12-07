@@ -11,6 +11,7 @@ import { useQuery } from '@tanstack/react-query';
 import { MapPin, Calendar, ArrowRight, ArrowLeft, CheckSquare, Users, Clock } from 'lucide-react';
 import { format, parseISO, startOfWeek, addDays } from 'date-fns';
 import { cn } from '@/lib/utils';
+import AIRecommendations from './AIRecommendations';
 
 export default function Step3Sessions() {
   const { registrationData, updateData, nextStep, prevStep } = useRegistration();
@@ -149,6 +150,18 @@ export default function Step3Sessions() {
               )}
             </Button>
           ))}
+        </div>
+      )}
+
+      {/* AI Recommendations */}
+      {activeCamper && (
+        <div className="mb-6">
+          <AIRecommendations
+            camper={activeCamper}
+            sessions={sessions}
+            type="sessions"
+            onSelect={(session) => toggleSession(session.id)}
+          />
         </div>
       )}
 

@@ -6,7 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useRegistration } from './RegistrationContext';
 import { base44 } from '@/api/base44Client';
-import { Plus, Trash2, ArrowRight, ArrowLeft, Upload, User, Copy, Camera } from 'lucide-react';
+import { Plus, Trash2, ArrowRight, ArrowLeft, Upload, User, Copy, Camera, Heart } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function Step2Campers() {
@@ -27,6 +28,7 @@ export default function Step2Campers() {
       grade: '',
       gender: '',
       photoUrl: '',
+      interests: '',
       address: '',
       city: '',
       postalCode: '',
@@ -213,6 +215,23 @@ export default function Step2Campers() {
                         </SelectContent>
                       </Select>
                     </div>
+                  </div>
+
+                  {/* Interests */}
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium flex items-center gap-2">
+                      <Heart className="w-4 h-4 text-orange-500" />
+                      Interests & Activities (Optional)
+                    </Label>
+                    <Textarea
+                      placeholder="e.g., Swimming, arts & crafts, sports, science, music..."
+                      value={camper.interests}
+                      onChange={(e) => updateCamper(index, 'interests', e.target.value)}
+                      className="h-20"
+                    />
+                    <p className="text-xs text-gray-400">
+                      Help us recommend the best sessions for your camper
+                    </p>
                   </div>
 
                   {/* Address & Emergency - Collapsible feel */}
