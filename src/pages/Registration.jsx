@@ -2,7 +2,8 @@ import React from 'react';
 import { RegistrationProvider, useRegistration } from '@/components/registration/RegistrationContext';
 import ProgressBar from '@/components/registration/ProgressBar';
 import Step1Auth from '@/components/registration/Step1Auth';
-import Step2Campers from '@/components/registration/Step2Campers';
+import Step2ACamperProfile from '@/components/registration/Step2ACamperProfile';
+import Step2BEmergencyContact from '@/components/registration/Step2BEmergencyContact';
 import Step3Sessions from '@/components/registration/Step3Sessions';
 import Step4Merchandise from '@/components/registration/Step4Merchandise';
 import Step5Medical from '@/components/registration/Step5Medical';
@@ -15,11 +16,12 @@ function RegistrationContent() {
   const renderStep = () => {
     switch (currentStep) {
       case 1: return <Step1Auth />;
-      case 2: return <Step2Campers />;
-      case 3: return <Step3Sessions />;
-      case 4: return <Step4Merchandise />;
-      case 5: return <Step5Medical />;
-      case 6: return <Step6Checkout />;
+      case 2: return <Step2ACamperProfile />;
+      case 3: return <Step2BEmergencyContact />;
+      case 4: return <Step3Sessions />;
+      case 5: return <Step4Merchandise />;
+      case 6: return <Step5Medical />;
+      case 7: return <Step6Checkout />;
       default: return <Step1Auth />;
     }
   };
