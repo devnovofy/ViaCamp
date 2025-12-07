@@ -23,6 +23,8 @@ import {
 import { format, parseISO, addWeeks } from 'date-fns';
 import SessionDetailsDialog from './SessionDetailsDialog';
 import SessionDetailsEditor from './SessionDetailsEditor';
+import { Link } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
 
 export default function ActivitiesManager() {
   const [activeTab, setActiveTab] = useState('locations');
@@ -752,7 +754,11 @@ export default function ActivitiesManager() {
                                            <TableCell>${session.price}</TableCell>
                                            <TableCell>{session.capacity}</TableCell>
                                            <TableCell>
-                                             <span className="text-sm">{session.enrolled_count || 0}</span>
+                                             <Link to={createPageUrl(`SessionEnrollments?session_id=${session.id}`)}>
+                                               <Button variant="link" className="p-0 h-auto text-orange-600 hover:text-orange-700">
+                                                 {session.enrolled_count || 0}
+                                               </Button>
+                                             </Link>
                                            </TableCell>
                                            <TableCell>
                                              <div className="flex gap-1">
