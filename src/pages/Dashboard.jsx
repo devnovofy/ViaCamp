@@ -8,13 +8,17 @@ import { Badge } from '@/components/ui/badge';
 import { 
   Home, Users, CreditCard, Settings, MessageCircle, 
   Download, Sun, Moon, Globe, ChevronRight, Plus,
-  FileText, Calendar
+  FileText, Calendar, User, ClipboardList, ShoppingBag
 } from 'lucide-react';
 import ParentNotificationBanner from '@/components/dashboard/ParentNotificationBanner';
 import PinDisplay from '@/components/dashboard/PinDisplay';
 import CamperCard from '@/components/dashboard/CamperCard';
 import CommunityFeed from '@/components/dashboard/CommunityFeed';
 import MessagingWidget from '@/components/dashboard/MessagingWidget';
+import ScheduleView from '@/components/dashboard/ScheduleView';
+import MedicalFormsManager from '@/components/dashboard/MedicalFormsManager';
+import MerchandiseTracker from '@/components/dashboard/MerchandiseTracker';
+import FamilyProfile from '@/components/dashboard/FamilyProfile';
 import { format, parseISO } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
@@ -170,6 +174,22 @@ export default function Dashboard() {
               <Home className="w-4 h-4" />
               Home
             </TabsTrigger>
+            <TabsTrigger value="schedule" className="flex items-center gap-2">
+              <Calendar className="w-4 h-4" />
+              Schedule
+            </TabsTrigger>
+            <TabsTrigger value="medical" className="flex items-center gap-2">
+              <ClipboardList className="w-4 h-4" />
+              Medical
+            </TabsTrigger>
+            <TabsTrigger value="merchandise" className="flex items-center gap-2">
+              <ShoppingBag className="w-4 h-4" />
+              Merchandise
+            </TabsTrigger>
+            <TabsTrigger value="profile" className="flex items-center gap-2">
+              <User className="w-4 h-4" />
+              Profile
+            </TabsTrigger>
             <TabsTrigger value="community" className="flex items-center gap-2">
               <MessageCircle className="w-4 h-4" />
               Community
@@ -254,6 +274,50 @@ export default function Dashboard() {
                 )}
               </CardContent>
             </Card>
+          </TabsContent>
+
+          {/* SCHEDULE TAB */}
+          <TabsContent value="schedule">
+            <div className="mb-4">
+              <h2 className={`text-2xl font-bold ${highContrast ? 'text-white' : 'text-gray-900'}`}>
+                Camp Schedule
+              </h2>
+              <p className="text-gray-500">View all confirmed sessions and schedules</p>
+            </div>
+            <ScheduleView registrations={registrations} campers={campers} />
+          </TabsContent>
+
+          {/* MEDICAL TAB */}
+          <TabsContent value="medical">
+            <div className="mb-4">
+              <h2 className={`text-2xl font-bold ${highContrast ? 'text-white' : 'text-gray-900'}`}>
+                Medical Information
+              </h2>
+              <p className="text-gray-500">Manage medical forms and authorized pickups</p>
+            </div>
+            <MedicalFormsManager campers={campers} />
+          </TabsContent>
+
+          {/* MERCHANDISE TAB */}
+          <TabsContent value="merchandise">
+            <div className="mb-4">
+              <h2 className={`text-2xl font-bold ${highContrast ? 'text-white' : 'text-gray-900'}`}>
+                Merchandise & Add-Ons
+              </h2>
+              <p className="text-gray-500">Track all your ordered items</p>
+            </div>
+            <MerchandiseTracker orders={orders} campers={campers} />
+          </TabsContent>
+
+          {/* PROFILE TAB */}
+          <TabsContent value="profile">
+            <div className="mb-4">
+              <h2 className={`text-2xl font-bold ${highContrast ? 'text-white' : 'text-gray-900'}`}>
+                Family Account
+              </h2>
+              <p className="text-gray-500">Update your contact information</p>
+            </div>
+            <FamilyProfile />
           </TabsContent>
 
           {/* COMMUNITY TAB */}
