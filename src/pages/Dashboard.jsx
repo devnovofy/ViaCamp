@@ -176,63 +176,86 @@ export default function Dashboard() {
           <TabsList className={`mb-6 ${highContrast ? 'bg-white/10' : ''}`}>
             <TabsTrigger value="home" className="flex items-center gap-2">
               <Home className="w-4 h-4" />
-              Home
+              Dashboard
+            </TabsTrigger>
+            <TabsTrigger value="campers" className="flex items-center gap-2">
+              <Users className="w-4 h-4" />
+              My Campers
             </TabsTrigger>
             <TabsTrigger value="schedule" className="flex items-center gap-2">
               <Calendar className="w-4 h-4" />
-              Schedule
+              Schedule & Activities
             </TabsTrigger>
-            <TabsTrigger value="medical" className="flex items-center gap-2">
-              <ClipboardList className="w-4 h-4" />
-              Medical
-            </TabsTrigger>
-            <TabsTrigger value="merchandise" className="flex items-center gap-2">
-              <ShoppingBag className="w-4 h-4" />
-              Merchandise
-            </TabsTrigger>
-            <TabsTrigger value="activities" className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4" />
-              Activities
-            </TabsTrigger>
-            <TabsTrigger value="documents" className="flex items-center gap-2">
-              <BookOpen className="w-4 h-4" />
-              Documents
-            </TabsTrigger>
-            <TabsTrigger value="profile" className="flex items-center gap-2">
-              <User className="w-4 h-4" />
-              Profile
-            </TabsTrigger>
-            <TabsTrigger value="community" className="flex items-center gap-2">
-              <MessageCircle className="w-4 h-4" />
-              Community
-            </TabsTrigger>
-            <TabsTrigger value="financials" className="flex items-center gap-2">
+            <TabsTrigger value="account" className="flex items-center gap-2">
               <CreditCard className="w-4 h-4" />
-              Financials
+              Account & Financials
             </TabsTrigger>
-            <TabsTrigger value="settings" className="flex items-center gap-2">
-              <Settings className="w-4 h-4" />
-              Settings
+            <TabsTrigger value="resources" className="flex items-center gap-2">
+              <BookOpen className="w-4 h-4" />
+              Camp Resources
             </TabsTrigger>
           </TabsList>
 
-          {/* HOME TAB */}
+          {/* DASHBOARD TAB */}
           <TabsContent value="home" className="space-y-6">
             {/* PIN Display */}
             <PinDisplay pin={pickupPin} />
 
-            {/* My Campers */}
+            {/* Quick Stats */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Card className="border-0 shadow-md">
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
+                      <Users className="w-6 h-6 text-green-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">My Campers</p>
+                      <p className="text-2xl font-bold">{campers.length}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+              
+              <Card className="border-0 shadow-md">
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
+                      <Calendar className="w-6 h-6 text-blue-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Active Sessions</p>
+                      <p className="text-2xl font-bold">{registrations.filter(r => r.status === 'confirmed').length}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+              
+              <Card className="border-0 shadow-md">
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 bg-amber-100 rounded-xl flex items-center justify-center">
+                      <ClipboardList className="w-6 h-6 text-amber-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Pending Forms</p>
+                      <p className="text-2xl font-bold">{campers.filter(c => !c.medical_form_complete).length}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Campers Quick View */}
             <div>
               <div className="flex items-center justify-between mb-4">
                 <h2 className={`text-xl font-bold ${highContrast ? 'text-white' : 'text-gray-900'}`}>
                   My Campers
                 </h2>
-                <Link to={createPageUrl('Registration')}>
-                  <Button size="sm" className="bg-green-600 hover:bg-green-700">
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add Camper
-                  </Button>
-                </Link>
+                <Button size="sm" variant="outline" onClick={() => setActiveTab('campers')}>
+                  View All
+                  <ChevronRight className="w-4 h-4 ml-1" />
+                </Button>
               </div>
               
               {campers.length === 0 ? (
@@ -249,7 +272,7 @@ export default function Dashboard() {
                 </Card>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {campers.map(camper => (
+                  {campers.slice(0, 2).map(camper => (
                     <CamperCard 
                       key={camper.id} 
                       camper={camper} 
@@ -295,177 +318,223 @@ export default function Dashboard() {
             </Card>
           </TabsContent>
 
-          {/* SCHEDULE TAB */}
-          <TabsContent value="schedule">
-            <div className="mb-4">
+          {/* MY CAMPERS TAB */}
+          <TabsContent value="campers" className="space-y-6">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h2 className={`text-2xl font-bold ${highContrast ? 'text-white' : 'text-gray-900'}`}>
+                  My Campers
+                </h2>
+                <p className="text-gray-500">Manage camper profiles, medical forms, and activity enrollment</p>
+              </div>
+              <Link to={createPageUrl('Registration')}>
+                <Button className="bg-green-600 hover:bg-green-700">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Camper
+                </Button>
+              </Link>
+            </div>
+
+            {campers.length === 0 ? (
+              <Card className="border-0 shadow-md">
+                <CardContent className="p-8 text-center">
+                  <Users className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                  <p className="text-gray-500 mb-4">No campers registered yet</p>
+                  <Link to={createPageUrl('Registration')}>
+                    <Button className="bg-green-600 hover:bg-green-700">
+                      Start Registration
+                    </Button>
+                  </Link>
+                </CardContent>
+              </Card>
+            ) : (
+              <>
+                {/* Camper Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {campers.map(camper => (
+                    <CamperCard 
+                      key={camper.id} 
+                      camper={camper} 
+                      onEdit={(c) => console.log('Edit', c)}
+                    />
+                  ))}
+                </div>
+
+                {/* Medical Forms Section */}
+                <div className="mt-8">
+                  <h3 className="text-xl font-semibold mb-4">Medical Information</h3>
+                  <MedicalFormsManager campers={campers} />
+                </div>
+
+                {/* Activity Enrollment Section */}
+                <div className="mt-8">
+                  <h3 className="text-xl font-semibold mb-4">Activity Enrollment</h3>
+                  <ActivityEnrollment campers={campers} />
+                </div>
+              </>
+            )}
+          </TabsContent>
+
+          {/* SCHEDULE & ACTIVITIES TAB */}
+          <TabsContent value="schedule" className="space-y-8">
+            <div>
               <h2 className={`text-2xl font-bold ${highContrast ? 'text-white' : 'text-gray-900'}`}>
                 Camp Schedule
               </h2>
-              <p className="text-gray-500">View all confirmed sessions and schedules</p>
+              <p className="text-gray-500 mb-6">View all confirmed sessions and schedules</p>
+              <ScheduleView registrations={registrations} campers={campers} />
             </div>
-            <ScheduleView registrations={registrations} campers={campers} />
-          </TabsContent>
 
-          {/* MEDICAL TAB */}
-          <TabsContent value="medical">
-            <div className="mb-4">
-              <h2 className={`text-2xl font-bold ${highContrast ? 'text-white' : 'text-gray-900'}`}>
-                Medical Information
-              </h2>
-              <p className="text-gray-500">Manage medical forms and authorized pickups</p>
-            </div>
-            <MedicalFormsManager campers={campers} />
-          </TabsContent>
-
-          {/* MERCHANDISE TAB */}
-          <TabsContent value="merchandise">
-            <div className="mb-4">
-              <h2 className={`text-2xl font-bold ${highContrast ? 'text-white' : 'text-gray-900'}`}>
-                Merchandise & Add-Ons
-              </h2>
-              <p className="text-gray-500">Track all your ordered items</p>
-            </div>
-            <MerchandiseTracker orders={orders} campers={campers} />
-          </TabsContent>
-
-          {/* ACTIVITIES TAB */}
-          <TabsContent value="activities">
-            <div className="mb-4">
+            <div className="border-t pt-8">
               <h2 className={`text-2xl font-bold ${highContrast ? 'text-white' : 'text-gray-900'}`}>
                 Activity Enrollment
               </h2>
-              <p className="text-gray-500">Sign up your campers for available activities</p>
+              <p className="text-gray-500 mb-6">Sign up your campers for available activities</p>
+              <ActivityEnrollment campers={campers} />
             </div>
-            <ActivityEnrollment campers={campers} />
           </TabsContent>
 
-          {/* DOCUMENTS TAB */}
-          <TabsContent value="documents">
-            <div className="mb-4">
-              <h2 className={`text-2xl font-bold ${highContrast ? 'text-white' : 'text-gray-900'}`}>
-                Documents & Resources
-              </h2>
-              <p className="text-gray-500">Access camp handbook, policies, and important documents</p>
-            </div>
-            <DocumentsCenter />
-          </TabsContent>
-
-          {/* PROFILE TAB */}
-          <TabsContent value="profile">
-            <div className="mb-4">
+          {/* ACCOUNT & FINANCIALS TAB */}
+          <TabsContent value="account" className="space-y-8">
+            <div>
               <h2 className={`text-2xl font-bold ${highContrast ? 'text-white' : 'text-gray-900'}`}>
                 Family Account
               </h2>
-              <p className="text-gray-500">Update your contact information</p>
+              <p className="text-gray-500 mb-6">Update your contact information and preferences</p>
+              <FamilyProfile />
             </div>
-            <FamilyProfile />
-          </TabsContent>
 
-          {/* COMMUNITY TAB */}
-          <TabsContent value="community">
-            <CommunityFeed 
-              posts={posts}
-              currentUserEmail={userEmail}
-              onLike={(post) => likeMutation.mutate(post)}
-            />
-          </TabsContent>
-
-          {/* FINANCIALS TAB */}
-          <TabsContent value="financials" className="space-y-6">
-            {/* Payment Methods */}
-            <Card className="border-0 shadow-md">
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center gap-2">
-                    <CreditCard className="w-5 h-5 text-slate-500" />
-                    Payment Methods
-                  </CardTitle>
-                  <Button size="sm" variant="outline">
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add Card
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent>
-                {cards.length === 0 ? (
-                  <p className="text-gray-500 text-center py-4">No payment methods saved</p>
-                ) : (
-                  <div className="space-y-3">
-                    {cards.map(card => (
-                      <div key={card.id} className="flex items-center justify-between p-4 border rounded-lg">
-                        <div className="flex items-center gap-3">
-                          <div className="w-12 h-8 bg-gradient-to-r from-slate-700 to-slate-600 rounded flex items-center justify-center text-white text-xs font-bold">
-                            {card.card_brand?.toUpperCase() || 'CARD'}
-                          </div>
-                          <div>
-                            <p className="font-medium">•••• {card.card_last_four}</p>
-                            <p className="text-sm text-gray-500">
-                              Expires {card.expiry_month}/{card.expiry_year}
-                            </p>
-                          </div>
-                        </div>
-                        {card.is_default && (
-                          <Badge className="bg-emerald-100 text-emerald-700">Default</Badge>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Invoice History */}
-            <Card className="border-0 shadow-md">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <FileText className="w-5 h-5 text-slate-500" />
-                  Invoice History
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {payments.length === 0 ? (
-                  <p className="text-gray-500 text-center py-4">No invoices yet</p>
-                ) : (
-                  <div className="space-y-3">
-                    {payments.map(payment => (
-                      <div key={payment.id} className="flex items-center justify-between p-4 border rounded-lg">
-                        <div>
-                          <p className="font-medium">
-                            ${payment.amount?.toFixed(2)}
-                          </p>
-                          <p className="text-sm text-gray-500">
-                            {payment.payment_date ? format(parseISO(payment.payment_date), 'MMM d, yyyy') : 'Pending'}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <Badge 
-                            variant={payment.status === 'success' ? 'default' : 'secondary'}
-                            className={payment.status === 'failed' ? 'bg-red-100 text-red-700' : ''}
-                          >
-                            {payment.status}
-                          </Badge>
-                          <Button variant="ghost" size="sm">
-                            <Download className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* SETTINGS TAB */}
-          <TabsContent value="settings">
-            <div className="mb-4">
+            <div className="border-t pt-8">
               <h2 className={`text-2xl font-bold ${highContrast ? 'text-white' : 'text-gray-900'}`}>
                 Account Settings
               </h2>
-              <p className="text-gray-500">Manage notifications, security, and preferences</p>
+              <p className="text-gray-500 mb-6">Manage notifications, security, and preferences</p>
+              <AccountSettings />
             </div>
-            <AccountSettings />
+
+            <div className="border-t pt-8">
+              <h2 className={`text-2xl font-bold ${highContrast ? 'text-white' : 'text-gray-900'}`}>
+                Payment Methods & Invoices
+              </h2>
+              <p className="text-gray-500 mb-6">Manage payment cards and view transaction history</p>
+              
+              <div className="space-y-6">
+                {/* Payment Methods */}
+                <Card className="border-0 shadow-md">
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="flex items-center gap-2">
+                        <CreditCard className="w-5 h-5 text-slate-500" />
+                        Payment Methods
+                      </CardTitle>
+                      <Button size="sm" variant="outline">
+                        <Plus className="w-4 h-4 mr-2" />
+                        Add Card
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    {cards.length === 0 ? (
+                      <p className="text-gray-500 text-center py-4">No payment methods saved</p>
+                    ) : (
+                      <div className="space-y-3">
+                        {cards.map(card => (
+                          <div key={card.id} className="flex items-center justify-between p-4 border rounded-lg">
+                            <div className="flex items-center gap-3">
+                              <div className="w-12 h-8 bg-gradient-to-r from-slate-700 to-slate-600 rounded flex items-center justify-center text-white text-xs font-bold">
+                                {card.card_brand?.toUpperCase() || 'CARD'}
+                              </div>
+                              <div>
+                                <p className="font-medium">•••• {card.card_last_four}</p>
+                                <p className="text-sm text-gray-500">
+                                  Expires {card.expiry_month}/{card.expiry_year}
+                                </p>
+                              </div>
+                            </div>
+                            {card.is_default && (
+                              <Badge className="bg-emerald-100 text-emerald-700">Default</Badge>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Invoice History */}
+                <Card className="border-0 shadow-md">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <FileText className="w-5 h-5 text-slate-500" />
+                      Invoice History
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {payments.length === 0 ? (
+                      <p className="text-gray-500 text-center py-4">No invoices yet</p>
+                    ) : (
+                      <div className="space-y-3">
+                        {payments.map(payment => (
+                          <div key={payment.id} className="flex items-center justify-between p-4 border rounded-lg">
+                            <div>
+                              <p className="font-medium">
+                                ${payment.amount?.toFixed(2)}
+                              </p>
+                              <p className="text-sm text-gray-500">
+                                {payment.payment_date ? format(parseISO(payment.payment_date), 'MMM d, yyyy') : 'Pending'}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <Badge 
+                                variant={payment.status === 'success' ? 'default' : 'secondary'}
+                                className={payment.status === 'failed' ? 'bg-red-100 text-red-700' : ''}
+                              >
+                                {payment.status}
+                              </Badge>
+                              <Button variant="ghost" size="sm">
+                                <Download className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Merchandise Tracker */}
+                <div>
+                  <h3 className="text-lg font-semibold mb-4">Merchandise & Add-Ons</h3>
+                  <MerchandiseTracker orders={orders} campers={campers} />
+                </div>
+              </div>
+            </div>
           </TabsContent>
+
+          {/* CAMP RESOURCES TAB */}
+          <TabsContent value="resources" className="space-y-8">
+            <div>
+              <h2 className={`text-2xl font-bold ${highContrast ? 'text-white' : 'text-gray-900'}`}>
+                Community Feed
+              </h2>
+              <p className="text-gray-500 mb-6">Stay connected with announcements and updates</p>
+              <CommunityFeed 
+                posts={posts}
+                currentUserEmail={userEmail}
+                onLike={(post) => likeMutation.mutate(post)}
+              />
+            </div>
+
+            <div className="border-t pt-8">
+              <h2 className={`text-2xl font-bold ${highContrast ? 'text-white' : 'text-gray-900'}`}>
+                Documents & Resources
+              </h2>
+              <p className="text-gray-500 mb-6">Access camp handbook, policies, and important documents</p>
+              <DocumentsCenter />
+            </div>
+          </TabsContent>
+
+
         </Tabs>
       </main>
 
