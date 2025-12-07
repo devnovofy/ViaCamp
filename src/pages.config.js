@@ -7,6 +7,7 @@ import Landing from './pages/Landing';
 import SessionEnrollments from './pages/SessionEnrollments';
 import ClientDetails from './pages/ClientDetails';
 import NewCampRegistration from './pages/NewCampRegistration';
+import StaffPortal from './pages/StaffPortal';
 
 
 export const PAGES = {
@@ -19,6 +20,7 @@ export const PAGES = {
     "SessionEnrollments": SessionEnrollments,
     "ClientDetails": ClientDetails,
     "NewCampRegistration": NewCampRegistration,
+    "StaffPortal": StaffPortal,
 }
 
 export const pagesConfig = {
