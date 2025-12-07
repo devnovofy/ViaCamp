@@ -5,12 +5,14 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { base44 } from '@/api/base44Client';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { 
   Building2, Users, DollarSign, TrendingUp, Search,
   Plus, Eye, Settings, BarChart3, CheckCircle2, 
-  AlertTriangle, Clock, Crown
+  AlertTriangle, Clock, Crown, Activity, Zap
 } from 'lucide-react';
+import { Label } from '@/components/ui/label';
+import { toast } from 'sonner';
 import {
   Table,
   TableBody,
@@ -41,6 +43,26 @@ export default function SuperAdmin() {
     queryFn: () => base44.entities.Order.list()
   });
 
+  const { data: integrationUsage = [] } = useQuery({
+    queryKey: ['integration-usage'],
+    queryFn: () => base44.entities.IntegrationUsage.list('-created_date')
+  });
+
+  const { data: globalSettings = [] } = useQuery({
+    queryKey: ['global-settings'],
+    queryFn: () => base44.entities.GlobalSettings.list()
+  });
+
+  const queryClient = useQueryClient();
+
+  const updateSettingMutation = useMutation({
+    mutationFn: ({ id, value }) => base44.entities.GlobalSettings.update(id, { setting_value: value }),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['global-settings']);
+      toast.success('Setting updated');
+    }
+  });
+
   const filteredOrgs = organizations.filter(org =>
     org.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     org.contact_email.toLowerCase().includes(searchTerm.toLowerCase())
@@ -51,6 +73,24 @@ export default function SuperAdmin() {
   const platformMRR = organizations.reduce((sum, o) => sum + (o.monthly_fee || 0), 0);
   const activeOrgs = organizations.filter(o => o.subscription_status === 'active').length;
   const totalCampers = allCampers.length;
+
+  // Calculate integration usage by organization
+  const usageByOrg = integrationUsage.reduce((acc, usage) => {
+    if (!acc[usage.organization_id]) {
+      acc[usage.organization_id] = 0;
+    }
+    acc[usage.organization_id] += usage.credits_consumed || 1;
+    return acc;
+  }, {});
+
+  const topOrgsByUsage = Object.entries(usageByOrg)
+    .map(([orgId, credits]) => ({
+      org: organizations.find(o => o.id === orgId),
+      credits
+    }))
+    .filter(item => item.org)
+    .sort((a, b) => b.credits - a.credits)
+    .slice(0, 10);
 
   const getStatusBadge = (status) => {
     const styles = {
@@ -77,10 +117,12 @@ export default function SuperAdmin() {
                 <p className="text-xs text-slate-400">SaaS Management Console</p>
               </div>
             </div>
-            <Button variant="outline" className="border-white/20 text-white hover:bg-white/10">
-              <Plus className="w-4 h-4 mr-2" />
-              Add Organization
-            </Button>
+            <Link to={createPageUrl('NewCampRegistration')}>
+              <Button variant="outline" className="border-white/20 text-white hover:bg-white/10">
+                <Plus className="w-4 h-4 mr-2" />
+                New Camp Registration
+              </Button>
+            </Link>
           </div>
         </div>
       </header>
@@ -144,12 +186,19 @@ export default function SuperAdmin() {
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="bg-white/5 border border-white/10">
             <TabsTrigger value="organizations" className="data-[state=active]:bg-white/10 text-white">
+              <Building2 className="w-4 h-4 mr-2" />
               Organizations
             </TabsTrigger>
+            <TabsTrigger value="usage" className="data-[state=active]:bg-white/10 text-white">
+              <Activity className="w-4 h-4 mr-2" />
+              Integration Usage
+            </TabsTrigger>
             <TabsTrigger value="analytics" className="data-[state=active]:bg-white/10 text-white">
+              <BarChart3 className="w-4 h-4 mr-2" />
               Platform Analytics
             </TabsTrigger>
             <TabsTrigger value="settings" className="data-[state=active]:bg-white/10 text-white">
+              <Settings className="w-4 h-4 mr-2" />
               Settings
             </TabsTrigger>
           </TabsList>
@@ -244,20 +293,182 @@ export default function SuperAdmin() {
             </Card>
           </TabsContent>
 
+          <TabsContent value="usage" className="mt-6">
+            <Card className="border-0 bg-white/5 backdrop-blur-lg">
+              <CardHeader>
+                <CardTitle className="text-white flex items-center gap-2">
+                  <Activity className="w-5 h-5" />
+                  Integration Credit Usage
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-6">
+                  <div className="grid grid-cols-3 gap-4">
+                    <Card className="bg-gradient-to-br from-orange-500 to-amber-500 text-white border-0">
+                      <CardContent className="p-4">
+                        <p className="text-sm text-white/80">Total Credits Used</p>
+                        <p className="text-3xl font-bold">{integrationUsage.reduce((sum, u) => sum + (u.credits_consumed || 1), 0).toLocaleString()}</p>
+                      </CardContent>
+                    </Card>
+                    <Card className="bg-gradient-to-br from-blue-500 to-indigo-500 text-white border-0">
+                      <CardContent className="p-4">
+                        <p className="text-sm text-white/80">Active Organizations</p>
+                        <p className="text-3xl font-bold">{Object.keys(usageByOrg).length}</p>
+                      </CardContent>
+                    </Card>
+                    <Card className="bg-gradient-to-br from-green-500 to-emerald-500 text-white border-0">
+                      <CardContent className="p-4">
+                        <p className="text-sm text-white/80">Avg Credits/Org</p>
+                        <p className="text-3xl font-bold">
+                          {Object.keys(usageByOrg).length > 0 
+                            ? Math.round(integrationUsage.reduce((sum, u) => sum + (u.credits_consumed || 1), 0) / Object.keys(usageByOrg).length)
+                            : 0}
+                        </p>
+                      </CardContent>
+                    </Card>
+                  </div>
+
+                  <div>
+                    <h3 className="text-lg font-semibold mb-4 text-white">Top Organizations by Usage</h3>
+                    <div className="space-y-3">
+                      {topOrgsByUsage.length > 0 ? topOrgsByUsage.map((item, idx) => (
+                        <div key={item.org.id} className="flex items-center justify-between p-4 bg-white/5 rounded-lg border border-white/10">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-orange-500 flex items-center justify-center">
+                              <span className="text-sm font-bold text-white">#{idx + 1}</span>
+                            </div>
+                            <div>
+                              <p className="font-medium text-white">{item.org.name}</p>
+                              <p className="text-sm text-white/50">{item.org.subscription_plan}</p>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-2xl font-bold text-orange-400">{item.credits.toLocaleString()}</p>
+                            <p className="text-xs text-white/50">credits used</p>
+                          </div>
+                        </div>
+                      )) : (
+                        <p className="text-center py-8 text-white/50">No usage data yet</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
           <TabsContent value="analytics" className="mt-6">
             <Card className="border-0 bg-white/5 backdrop-blur-lg">
-              <CardContent className="p-8 text-center">
-                <BarChart3 className="w-16 h-16 mx-auto mb-4 text-white/30" />
-                <p className="text-white/70">Platform analytics coming soon</p>
+              <CardHeader>
+                <CardTitle className="text-white flex items-center gap-2">
+                  <BarChart3 className="w-5 h-5" />
+                  Platform Analytics
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 gap-6">
+                  <div>
+                    <h3 className="font-semibold mb-4 text-white">Revenue Breakdown</h3>
+                    <div className="space-y-3">
+                      {['starter', 'professional', 'enterprise'].map(plan => {
+                        const planOrgs = organizations.filter(o => o.subscription_plan === plan);
+                        const planRevenue = planOrgs.reduce((sum, o) => sum + (o.monthly_fee || 0), 0);
+                        return (
+                          <div key={plan} className="flex items-center justify-between p-3 bg-white/5 rounded-lg border border-white/10">
+                            <span className="font-medium capitalize text-white">{plan}</span>
+                            <div className="text-right">
+                              <p className="font-bold text-white">${planRevenue.toLocaleString()}/mo</p>
+                              <p className="text-xs text-white/50">{planOrgs.length} orgs</p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div>
+                    <h3 className="font-semibold mb-4 text-white">Status Overview</h3>
+                    <div className="space-y-3">
+                      {['trial', 'active', 'suspended', 'cancelled'].map(status => {
+                        const statusOrgs = organizations.filter(o => o.subscription_status === status);
+                        return (
+                          <div key={status} className="flex items-center justify-between p-3 bg-white/5 rounded-lg border border-white/10">
+                            <span className="font-medium capitalize text-white">{status}</span>
+                            <span className="text-2xl font-bold text-white">{statusOrgs.length}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
 
           <TabsContent value="settings" className="mt-6">
             <Card className="border-0 bg-white/5 backdrop-blur-lg">
-              <CardContent className="p-8 text-center">
-                <Settings className="w-16 h-16 mx-auto mb-4 text-white/30" />
-                <p className="text-white/70">Platform settings coming soon</p>
+              <CardHeader>
+                <CardTitle className="text-white flex items-center gap-2">
+                  <Settings className="w-5 h-5" />
+                  Platform Settings
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-6">
+                  <div>
+                    <h3 className="text-lg font-semibold mb-4 text-white">Package Pricing</h3>
+                    <div className="space-y-4">
+                      {['starter', 'professional', 'enterprise'].map(plan => {
+                        const setting = globalSettings.find(s => s.setting_key === `${plan}_price`);
+                        return (
+                          <div key={plan} className="flex items-center justify-between p-4 bg-white/5 rounded-lg border border-white/10">
+                            <Label className="capitalize font-medium text-white">{plan} Plan Monthly Fee</Label>
+                            <div className="flex items-center gap-2">
+                              <Input
+                                type="number"
+                                className="w-32 bg-white/5 border-white/10 text-white"
+                                defaultValue={setting?.setting_value || (plan === 'starter' ? 99 : plan === 'professional' ? 249 : 499)}
+                                onBlur={(e) => {
+                                  if (setting) {
+                                    updateSettingMutation.mutate({ id: setting.id, value: e.target.value });
+                                  }
+                                }}
+                              />
+                              <span className="text-white/70">/month</span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <h3 className="text-lg font-semibold mb-4 text-white">Feature Limits</h3>
+                    <div className="space-y-4">
+                      {[
+                        { key: 'starter_max_campers', label: 'Starter Max Campers', default: 100 },
+                        { key: 'professional_max_campers', label: 'Professional Max Campers', default: 500 },
+                        { key: 'trial_period_days', label: 'Trial Period (Days)', default: 14 }
+                      ].map(item => {
+                        const setting = globalSettings.find(s => s.setting_key === item.key);
+                        return (
+                          <div key={item.key} className="flex items-center justify-between p-4 bg-white/5 rounded-lg border border-white/10">
+                            <Label className="font-medium text-white">{item.label}</Label>
+                            <Input
+                              type="number"
+                              className="w-32 bg-white/5 border-white/10 text-white"
+                              defaultValue={setting?.setting_value || item.default}
+                              onBlur={(e) => {
+                                if (setting) {
+                                  updateSettingMutation.mutate({ id: setting.id, value: e.target.value });
+                                }
+                              }}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
