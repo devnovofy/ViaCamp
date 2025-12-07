@@ -221,7 +221,7 @@ export default function Step6Checkout() {
           Welcome to camp! We've sent a confirmation email to {registrationData.parentEmail}
         </p>
         <Button
-          className="bg-orange-500 hover:bg-orange-600"
+          className="bg-green-600 hover:bg-green-700"
           onClick={() => window.location.href = '/Dashboard'}
         >
           Go to Dashboard
@@ -331,7 +331,7 @@ export default function Step6Checkout() {
                 
                 <div className={cn(
                   "flex items-center justify-between p-4 rounded-lg border-2 cursor-pointer transition-all mt-3",
-                  installmentPlan === 'monthly' ? "border-orange-500 bg-orange-50" : "border-gray-200"
+                  installmentPlan === 'monthly' ? "border-green-500 bg-green-50" : "border-gray-200"
                 )}
                   onClick={() => setInstallmentPlan('monthly')}
                 >
@@ -345,6 +345,29 @@ export default function Step6Checkout() {
                   <span className="text-sm text-gray-500">25% today</span>
                 </div>
               </RadioGroup>
+            </CardContent>
+          </Card>
+
+          {/* Billing Address */}
+          <Card className="border-0 shadow-lg">
+            <CardHeader className="py-4">
+              <CardTitle className="text-lg">Billing Address</CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 space-y-4">
+              <div className="grid grid-cols-3 gap-4">
+                <div className="col-span-3 sm:col-span-2 space-y-2">
+                  <Label className="text-sm font-medium">Street Address *</Label>
+                  <Input placeholder="123 Main Street" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">City *</Label>
+                  <Input placeholder="City" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Postal Code *</Label>
+                  <Input placeholder="A1A 1A1" />
+                </div>
+              </div>
             </CardContent>
           </Card>
 

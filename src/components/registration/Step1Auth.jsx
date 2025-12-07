@@ -274,21 +274,34 @@ export default function Step1Auth() {
               )}
 
               {otpVerified && (
-                <div className="space-y-3">
-                  <div className="space-y-2">
-                    <Label htmlFor="newPassword" className="text-sm font-medium">Create Password</Label>
-                    <div className="relative">
-                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                      <Input
-                        id="newPassword"
-                        type="password"
-                        placeholder="Create a secure password"
-                        className="pl-10"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                      />
+                <>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setOtpVerified(false);
+                      setOtpSent(false);
+                      setOtp('');
+                    }}
+                    className="text-blue-600 hover:text-blue-700 text-sm"
+                  >
+                    ← Change email address
+                  </Button>
+                  <div className="space-y-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="newPassword" className="text-sm font-medium">Create Password</Label>
+                      <div className="relative">
+                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                        <Input
+                          id="newPassword"
+                          type="password"
+                          placeholder="Create a secure password"
+                          className="pl-10"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                        />
+                      </div>
                     </div>
-                  </div>
                   
                   {/* Password strength indicators */}
                   <div className="space-y-2 p-3 bg-gray-50 rounded-lg">
@@ -336,7 +349,8 @@ export default function Step1Auth() {
                       </div>
                     </div>
                   </div>
-                </div>
+                  </div>
+                </>
               )}
             </TabsContent>
           </Tabs>
@@ -346,7 +360,7 @@ export default function Step1Auth() {
             onClick={handleContinue}
             disabled={!isValid}
           >
-            Continue
+            {mode === 'new' ? 'Next: Add Campers' : 'Continue to Registration'}
             <ArrowRight className="w-4 h-4 ml-2" />
           </Button>
           

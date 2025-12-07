@@ -33,7 +33,7 @@ function RegistrationContent() {
             <div className="w-10 h-10 bg-gradient-to-br from-green-600 to-emerald-600 rounded-xl flex items-center justify-center">
               <span className="text-white font-bold text-lg">V</span>
             </div>
-            <span className="font-bold text-xl text-gray-900">ViaCamp Registration</span>
+            <span className="font-bold text-xl text-gray-900">ViaCamp</span>
           </div>
           <a href="#" className="text-sm text-gray-500 hover:text-gray-700">
             Need help?
