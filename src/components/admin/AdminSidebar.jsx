@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { 
   LayoutDashboard, Calendar, ShoppingBag, Users, UserCog,
   Percent, MessageSquare, BarChart3, FileText, Settings,
-  ClipboardCheck, LogOut, Heart, Mail, Calculator, Building2
+  ClipboardCheck, LogOut, Heart, Mail, Calculator, Building2, Zap
 } from 'lucide-react';
 
 const navItems = [
@@ -23,6 +23,7 @@ const navItems = [
   { id: 'policies', label: 'Policies & Terms', icon: FileText },
   { id: 'transactions', label: 'Transaction Center', icon: Calculator },
   { id: 'business-profile', label: 'Business Profile', icon: Building2 },
+  { id: 'apps', label: 'Apps & Integrations', icon: Zap },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
