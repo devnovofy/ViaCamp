@@ -210,13 +210,44 @@ export default function Step1Auth() {
                       <p className="text-sm text-gray-500 text-center">
                         We sent a 6-digit code to {email}
                       </p>
-                      <Input
-                        placeholder="Enter 6-digit code"
-                        className="text-center text-lg tracking-widest"
-                        maxLength={6}
-                        value={otp}
-                        onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                      />
+                      {/* 6 separate boxes for OTP */}
+                      <div className="flex gap-2 justify-center">
+                        {[0, 1, 2, 3, 4, 5].map((idx) => (
+                          <Input
+                            key={idx}
+                            id={`otp-${idx}`}
+                            type="text"
+                            maxLength={1}
+                            className="w-12 h-12 text-center text-lg font-bold"
+                            value={otp[idx] || ''}
+                            onChange={(e) => {
+                              const value = e.target.value.replace(/\D/g, '');
+                              if (value) {
+                                const newOtp = otp.split('');
+                                newOtp[idx] = value;
+                                setOtp(newOtp.join(''));
+                                // Auto-advance to next box
+                                if (idx < 5) {
+                                  document.getElementById(`otp-${idx + 1}`)?.focus();
+                                }
+                              }
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Backspace' && !otp[idx] && idx > 0) {
+                                document.getElementById(`otp-${idx - 1}`)?.focus();
+                              }
+                            }}
+                            onPaste={(e) => {
+                              e.preventDefault();
+                              const pastedData = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+                              setOtp(pastedData);
+                              if (pastedData.length === 6) {
+                                document.getElementById(`otp-5`)?.focus();
+                              }
+                            }}
+                          />
+                        ))}
+                      </div>
                       <div className="flex gap-2">
                         <Button
                           variant="outline"

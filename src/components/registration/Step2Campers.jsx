@@ -85,7 +85,7 @@ export default function Step2Campers() {
   };
 
   const isValid = campers.every(c => 
-    c.firstName && c.lastName && c.dateOfBirth && c.photoUrl
+    c.firstName && c.lastName && c.dateOfBirth
   );
 
   const grades = ['Pre-K', 'Kindergarten', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
@@ -127,12 +127,12 @@ export default function Step2Campers() {
                   </div>
                 </CardHeader>
                 <CardContent className="p-6 space-y-6">
-                  {/* Photo Upload */}
+                  {/* Photo Upload - Optional */}
                   <div className="flex items-start gap-6">
                     <div className="flex-shrink-0">
-                      <Label className="text-sm font-medium mb-2 block">Photo *</Label>
+                      <Label className="text-sm font-medium mb-2 block">Photo (Optional)</Label>
                       <div 
-                        className="w-24 h-24 rounded-xl border-2 border-dashed border-gray-200 flex items-center justify-center bg-gray-50 cursor-pointer hover:border-orange-400 hover:bg-orange-50 transition-colors overflow-hidden"
+                        className="w-24 h-24 rounded-xl border-2 border-dashed border-gray-200 flex items-center justify-center bg-gray-50 cursor-pointer hover:border-green-400 hover:bg-green-50 transition-colors overflow-hidden"
                         onClick={() => document.getElementById(`photo-${index}`).click()}
                       >
                         {camper.photoUrl ? (
@@ -150,7 +150,7 @@ export default function Step2Campers() {
                         className="hidden"
                         onChange={(e) => handlePhotoUpload(index, e.target.files[0])}
                       />
-                      <p className="text-xs text-gray-400 mt-1 text-center">Required</p>
+                      <p className="text-xs text-gray-400 mt-1 text-center">Can add later</p>
                     </div>
 
                     <div className="flex-1 grid grid-cols-2 gap-4">
@@ -234,66 +234,13 @@ export default function Step2Campers() {
                     </p>
                   </div>
 
-                  {/* Address & Emergency - Collapsible feel */}
+                  {/* Note about emergency contacts - deferred to later */}
                   <div className="border-t pt-4">
-                    <div className="flex items-center justify-between mb-4">
-                      <Label className="text-sm font-medium text-gray-700">Address & Emergency Contact</Label>
-                      {index > 0 && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-orange-600 hover:text-orange-700"
-                          onClick={() => copyFromSibling(index, 0)}
-                        >
-                          <Copy className="w-4 h-4 mr-1" />
-                          Copy from {campers[0].firstName || 'Sibling'}
-                        </Button>
-                      )}
-                    </div>
-                    <div className="grid grid-cols-3 gap-4 mb-4">
-                      <div className="col-span-3 sm:col-span-1 space-y-2">
-                        <Label className="text-xs text-gray-500">Street Address</Label>
-                        <Input
-                          placeholder="123 Main St"
-                          value={camper.address}
-                          onChange={(e) => updateCamper(index, 'address', e.target.value)}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label className="text-xs text-gray-500">City</Label>
-                        <Input
-                          placeholder="City"
-                          value={camper.city}
-                          onChange={(e) => updateCamper(index, 'city', e.target.value)}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label className="text-xs text-gray-500">Postal Code</Label>
-                        <Input
-                          placeholder="A1A 1A1"
-                          value={camper.postalCode}
-                          onChange={(e) => updateCamper(index, 'postalCode', e.target.value)}
-                        />
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label className="text-xs text-gray-500">Emergency Contact Name</Label>
-                        <Input
-                          placeholder="Contact name"
-                          value={camper.emergencyContactName}
-                          onChange={(e) => updateCamper(index, 'emergencyContactName', e.target.value)}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label className="text-xs text-gray-500">Emergency Contact Phone</Label>
-                        <Input
-                          placeholder="(555) 123-4567"
-                          value={camper.emergencyContactPhone}
-                          onChange={(e) => updateCamper(index, 'emergencyContactPhone', e.target.value)}
-                        />
-                      </div>
-                    </div>
+                   <div className="p-3 bg-blue-50 rounded-lg">
+                     <p className="text-sm text-blue-700">
+                       <strong>Note:</strong> Emergency contact and address information will be collected in the Safety step. For now, just add your camper's basic details.
+                     </p>
+                   </div>
                   </div>
                 </CardContent>
               </Card>
@@ -303,7 +250,7 @@ export default function Step2Campers() {
 
         <Button
           variant="outline"
-          className="w-full border-dashed border-2 h-14 text-gray-500 hover:text-orange-600 hover:border-orange-400"
+          className="w-full border-dashed border-2 h-14 text-gray-500 hover:text-green-600 hover:border-green-400"
           onClick={addCamper}
         >
           <Plus className="w-5 h-5 mr-2" />
@@ -320,7 +267,7 @@ export default function Step2Campers() {
             Back
           </Button>
           <Button
-            className="flex-1 h-12 bg-orange-500 hover:bg-orange-600 text-white"
+            className="flex-1 h-12 bg-green-600 hover:bg-green-700 text-white"
             onClick={handleContinue}
             disabled={!isValid}
           >
