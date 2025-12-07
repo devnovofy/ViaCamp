@@ -13,9 +13,15 @@ import {
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
 } from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { 
   Search, User, AlertTriangle, DollarSign, 
-  CheckCircle2, Clock, ChevronRight, UserPlus, FileEdit, Download, Filter, X, Trash2, Mail, Eye
+  CheckCircle2, Clock, ChevronRight, UserPlus, FileEdit, Download, Filter, X, Trash2, Mail, Eye, ChevronDown
 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
@@ -476,19 +482,40 @@ export default function ClientsManager() {
                     />
                   </TableCell>
                   <TableCell>
-                    <Link to={createPageUrl(`ClientDetails?email=${family.email}`)}>
-                      <div className="flex items-center gap-3 hover:opacity-70 transition-opacity">
-                        <div className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center">
-                          <User className="w-5 h-5 text-slate-500" />
-                        </div>
-                        <div>
-                          <p className="font-medium text-blue-600 hover:underline">{family.fullName}</p>
-                          <p className="text-sm text-gray-500">
-                            {family.campers.length} camper(s)
-                          </p>
-                        </div>
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center">
+                        <User className="w-5 h-5 text-slate-500" />
                       </div>
-                    </Link>
+                      <div className="flex-1">
+                        <Link to={createPageUrl(`ClientDetails?email=${family.email}`)}>
+                          <p className="font-medium text-blue-600 hover:underline">{family.fullName}</p>
+                        </Link>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <button className="text-sm text-gray-500 hover:text-gray-700 flex items-center gap-1">
+                              {family.campers.length} camper(s)
+                              <ChevronDown className="w-3 h-3" />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start">
+                            {family.campers.map(camper => (
+                              <DropdownMenuItem key={camper.id}>
+                                <div className="flex items-center gap-2">
+                                  {camper.photo_url ? (
+                                    <img src={camper.photo_url} alt="" className="w-6 h-6 rounded-full object-cover" />
+                                  ) : (
+                                    <div className="w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center text-xs">
+                                      {camper.first_name?.[0]}
+                                    </div>
+                                  )}
+                                  <span>{camper.first_name} {camper.last_name}</span>
+                                </div>
+                              </DropdownMenuItem>
+                            ))}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </div>
                   </TableCell>
                   <TableCell 
                     className="cursor-pointer"
