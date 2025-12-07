@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useRegistration } from './RegistrationContext';
 import { base44 } from '@/api/base44Client';
+import { useMutation } from '@tanstack/react-query';
 import { 
   CreditCard, Split, Calendar, FileText, ArrowLeft, 
   CheckCircle2, Loader2, ShieldCheck, Lock
