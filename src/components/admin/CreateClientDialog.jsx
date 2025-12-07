@@ -8,11 +8,12 @@ import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 import { Mail, User } from 'lucide-react';
 
-export default function CreateClientDialog({ open, onClose }) {
+export default function CreateClientDialog({ open, onClose, onProceedToRegistration }) {
   const queryClient = useQueryClient();
   const [formData, setFormData] = useState({
     full_name: '',
-    email: ''
+    email: '',
+    action: 'invite' // 'invite' or 'register'
   });
 
   const createClientMutation = useMutation({
@@ -52,7 +53,16 @@ export default function CreateClientDialog({ open, onClose }) {
       toast.error('Please fill in all fields');
       return;
     }
-    createClientMutation.mutate(formData);
+    
+    if (formData.action === 'register') {
+      // Proceed directly to registration
+      onClose();
+      setFormData({ full_name: '', email: '', action: 'invite' });
+      onProceedToRegistration({ email: formData.email, full_name: formData.full_name });
+    } else {
+      // Send invitation email
+      createClientMutation.mutate(formData);
+    }
   };
 
   return (
@@ -95,10 +105,49 @@ export default function CreateClientDialog({ open, onClose }) {
             </div>
           </div>
 
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-            <p className="text-sm text-blue-800">
-              An invitation email will be sent to this address, allowing the parent to set up their account and password.
-            </p>
+          <div className="space-y-3 pt-2">
+            <Label>What would you like to do?</Label>
+            <div className="space-y-2">
+              <div
+                className={`border rounded-lg p-3 cursor-pointer transition ${
+                  formData.action === 'invite' ? 'border-orange-500 bg-orange-50' : 'border-gray-200 hover:border-gray-300'
+                }`}
+                onClick={() => setFormData({ ...formData, action: 'invite' })}
+              >
+                <div className="flex items-start gap-3">
+                  <input
+                    type="radio"
+                    checked={formData.action === 'invite'}
+                    onChange={() => setFormData({ ...formData, action: 'invite' })}
+                    className="mt-1"
+                  />
+                  <div>
+                    <p className="font-medium text-sm">Send Invitation Email</p>
+                    <p className="text-xs text-gray-600">Parent will set up their account and complete registration themselves</p>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                className={`border rounded-lg p-3 cursor-pointer transition ${
+                  formData.action === 'register' ? 'border-orange-500 bg-orange-50' : 'border-gray-200 hover:border-gray-300'
+                }`}
+                onClick={() => setFormData({ ...formData, action: 'register' })}
+              >
+                <div className="flex items-start gap-3">
+                  <input
+                    type="radio"
+                    checked={formData.action === 'register'}
+                    onChange={() => setFormData({ ...formData, action: 'register' })}
+                    className="mt-1"
+                  />
+                  <div>
+                    <p className="font-medium text-sm">Create Account & Complete Registration</p>
+                    <p className="text-xs text-gray-600">Proceed immediately to register campers and sessions on their behalf</p>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           <DialogFooter>
@@ -110,7 +159,8 @@ export default function CreateClientDialog({ open, onClose }) {
               className="bg-orange-500 hover:bg-orange-600"
               disabled={createClientMutation.isPending}
             >
-              {createClientMutation.isPending ? 'Sending...' : 'Send Invitation'}
+              {createClientMutation.isPending ? 'Sending...' : 
+               formData.action === 'invite' ? 'Send Invitation' : 'Proceed to Registration'}
             </Button>
           </DialogFooter>
         </form>

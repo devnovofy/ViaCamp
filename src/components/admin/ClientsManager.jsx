@@ -287,6 +287,10 @@ export default function ClientsManager() {
       <CreateClientDialog
         open={createClientDialogOpen}
         onClose={() => setCreateClientDialogOpen(false)}
+        onProceedToRegistration={(client) => {
+          setRegistrationClient(client);
+          setRegistrationDialogOpen(true);
+        }}
       />
 
       {/* Admin Registration Dialog */}
