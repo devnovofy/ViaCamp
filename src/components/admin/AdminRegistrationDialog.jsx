@@ -68,20 +68,20 @@ export default function AdminRegistrationDialog({ client, open, onClose }) {
     mutationFn: async (data) => {
       const createdCampers = [];
       
-      // Create or use existing campers
-      for (const camper of data.campers) {
+      // Create campers
+      for (let i = 0; i < data.campers.length; i++) {
         const camperData = {
-          ...camper,
+          ...data.campers[i],
           parent_email: data.parent_email
         };
         const newCamper = await base44.entities.Camper.create(camperData);
-        createdCampers.push(newCamper);
+        createdCampers.push({ camper: newCamper, index: i });
       }
 
       // Create registrations and update enrollments
       const registrationPromises = [];
-      for (const camper of createdCampers) {
-        const sessionIds = data.selectedSessions[camper.id] || [];
+      for (const { camper, index } of createdCampers) {
+        const sessionIds = data.selectedSessions[index] || [];
         for (const sessionId of sessionIds) {
           const session = sessions.find(s => s.id === sessionId);
           
@@ -136,9 +136,9 @@ export default function AdminRegistrationDialog({ client, open, onClose }) {
       });
 
       // Create health records if medical info provided
-      for (const camper of createdCampers) {
-        const camperMedical = data.medicalInfo[camper.id];
-        if (camperMedical) {
+      for (const { camper, index } of createdCampers) {
+        const camperMedical = data.medicalInfo[index];
+        if (camperMedical && (camperMedical.allergies?.food?.length > 0 || camperMedical.medical_conditions?.length > 0 || camperMedical.consent_to_treat)) {
           await base44.entities.HealthRecord.create({
             camper_id: camper.id,
             parent_email: data.parent_email,
