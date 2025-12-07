@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { 
   Home, Users, CreditCard, Settings, MessageCircle, 
   Download, Sun, Moon, Globe, ChevronRight, Plus,
-  FileText, Calendar, User, ClipboardList, ShoppingBag
+  FileText, Calendar, User, ClipboardList, ShoppingBag, Sparkles, BookOpen
 } from 'lucide-react';
 import ParentNotificationBanner from '@/components/dashboard/ParentNotificationBanner';
 import PinDisplay from '@/components/dashboard/PinDisplay';
@@ -19,6 +19,10 @@ import ScheduleView from '@/components/dashboard/ScheduleView';
 import MedicalFormsManager from '@/components/dashboard/MedicalFormsManager';
 import MerchandiseTracker from '@/components/dashboard/MerchandiseTracker';
 import FamilyProfile from '@/components/dashboard/FamilyProfile';
+import ActivityEnrollment from '@/components/dashboard/ActivityEnrollment';
+import DocumentsCenter from '@/components/dashboard/DocumentsCenter';
+import AccountSettings from '@/components/dashboard/AccountSettings';
+import DonationCampaigns from '@/components/dashboard/DonationCampaigns';
 import { format, parseISO } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
@@ -126,11 +130,11 @@ export default function Dashboard() {
       <header className={`${highContrast ? 'bg-black border-white/20' : 'bg-white'} border-b sticky top-0 z-50`}>
         <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-orange-500 to-amber-500 rounded-xl flex items-center justify-center">
-              <span className="text-white font-bold text-lg">C</span>
+            <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-500 rounded-xl flex items-center justify-center">
+              <span className="text-white font-bold text-lg">V</span>
             </div>
             <span className={`font-bold text-xl ${highContrast ? 'text-white' : 'text-gray-900'}`}>
-              Parent Dashboard
+              ViaCamp Parent Portal
             </span>
           </div>
           
@@ -186,6 +190,14 @@ export default function Dashboard() {
               <ShoppingBag className="w-4 h-4" />
               Merchandise
             </TabsTrigger>
+            <TabsTrigger value="activities" className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4" />
+              Activities
+            </TabsTrigger>
+            <TabsTrigger value="documents" className="flex items-center gap-2">
+              <BookOpen className="w-4 h-4" />
+              Documents
+            </TabsTrigger>
             <TabsTrigger value="profile" className="flex items-center gap-2">
               <User className="w-4 h-4" />
               Profile
@@ -197,6 +209,10 @@ export default function Dashboard() {
             <TabsTrigger value="financials" className="flex items-center gap-2">
               <CreditCard className="w-4 h-4" />
               Financials
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="flex items-center gap-2">
+              <Settings className="w-4 h-4" />
+              Settings
             </TabsTrigger>
           </TabsList>
 
@@ -212,7 +228,7 @@ export default function Dashboard() {
                   My Campers
                 </h2>
                 <Link to={createPageUrl('Registration')}>
-                  <Button size="sm" className="bg-orange-500 hover:bg-orange-600">
+                  <Button size="sm" className="bg-green-600 hover:bg-green-700">
                     <Plus className="w-4 h-4 mr-2" />
                     Add Camper
                   </Button>
@@ -225,7 +241,7 @@ export default function Dashboard() {
                     <Users className="w-12 h-12 text-gray-300 mx-auto mb-3" />
                     <p className="text-gray-500 mb-4">No campers registered yet</p>
                     <Link to={createPageUrl('Registration')}>
-                      <Button className="bg-orange-500 hover:bg-orange-600">
+                      <Button className="bg-green-600 hover:bg-green-700">
                         Start Registration
                       </Button>
                     </Link>
@@ -244,11 +260,14 @@ export default function Dashboard() {
               )}
             </div>
 
+            {/* Donation Campaigns */}
+            <DonationCampaigns />
+
             {/* Upcoming Sessions */}
             <Card className={`border-0 shadow-md ${highContrast ? 'bg-white/5' : ''}`}>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Calendar className="w-5 h-5 text-orange-500" />
+                  <Calendar className="w-5 h-5 text-green-600" />
                   Upcoming Sessions
                 </CardTitle>
               </CardHeader>
@@ -307,6 +326,28 @@ export default function Dashboard() {
               <p className="text-gray-500">Track all your ordered items</p>
             </div>
             <MerchandiseTracker orders={orders} campers={campers} />
+          </TabsContent>
+
+          {/* ACTIVITIES TAB */}
+          <TabsContent value="activities">
+            <div className="mb-4">
+              <h2 className={`text-2xl font-bold ${highContrast ? 'text-white' : 'text-gray-900'}`}>
+                Activity Enrollment
+              </h2>
+              <p className="text-gray-500">Sign up your campers for available activities</p>
+            </div>
+            <ActivityEnrollment campers={campers} />
+          </TabsContent>
+
+          {/* DOCUMENTS TAB */}
+          <TabsContent value="documents">
+            <div className="mb-4">
+              <h2 className={`text-2xl font-bold ${highContrast ? 'text-white' : 'text-gray-900'}`}>
+                Documents & Resources
+              </h2>
+              <p className="text-gray-500">Access camp handbook, policies, and important documents</p>
+            </div>
+            <DocumentsCenter />
           </TabsContent>
 
           {/* PROFILE TAB */}
@@ -413,6 +454,17 @@ export default function Dashboard() {
                 )}
               </CardContent>
             </Card>
+          </TabsContent>
+
+          {/* SETTINGS TAB */}
+          <TabsContent value="settings">
+            <div className="mb-4">
+              <h2 className={`text-2xl font-bold ${highContrast ? 'text-white' : 'text-gray-900'}`}>
+                Account Settings
+              </h2>
+              <p className="text-gray-500">Manage notifications, security, and preferences</p>
+            </div>
+            <AccountSettings />
           </TabsContent>
         </Tabs>
       </main>
