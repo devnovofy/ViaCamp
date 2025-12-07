@@ -18,7 +18,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   Plus, Edit2, Trash2, Calendar, ShoppingBag, Copy,
-  ChevronDown, ChevronRight, MapPin, Layers, Sparkles, Heart
+  ChevronDown, ChevronRight, MapPin, Layers, Gift, Heart, DollarSign
 } from 'lucide-react';
 import { format, parseISO, addWeeks } from 'date-fns';
 
@@ -68,26 +68,33 @@ export default function ActivitiesManager() {
     name: '',
     address: '',
     phone: '',
-    email: ''
+    email: '',
+    description: ''
   });
 
-  // AddOn dialog
+  // Add-On dialog
   const [addOnDialogOpen, setAddOnDialogOpen] = useState(false);
   const [editingAddOn, setEditingAddOn] = useState(null);
   const [addOnForm, setAddOnForm] = useState({
     name: '',
     description: '',
-    type: 'lunch_program',
     price: '',
-    pricing_type: 'per_week'
+    pricing_type: 'per_week',
+    category: 'other',
+    location_id: ''
   });
 
   // Donation dialog
   const [donationDialogOpen, setDonationDialogOpen] = useState(false);
+  const [editingDonation, setEditingDonation] = useState(null);
   const [donationForm, setDonationForm] = useState({
     campaign_name: '',
     description: '',
-    goal_amount: ''
+    goal_amount: '',
+    suggested_amounts: '25,50,100,250',
+    start_date: '',
+    end_date: '',
+    image_url: ''
   });
 
   const queryClient = useQueryClient();
@@ -119,7 +126,12 @@ export default function ActivitiesManager() {
 
   const { data: donations = [] } = useQuery({
     queryKey: ['admin-donations'],
-    queryFn: () => base44.entities.Donation.list('-created_date')
+    queryFn: () => base44.entities.Donation.list()
+  });
+
+  const { data: donationRecords = [] } = useQuery({
+    queryKey: ['admin-donation-records'],
+    queryFn: () => base44.entities.DonationRecord.list()
   });
 
   // Mutations
@@ -274,6 +286,15 @@ export default function ActivitiesManager() {
     }
   });
 
+  const updateDonationMutation = useMutation({
+    mutationFn: ({ id, data }) => base44.entities.Donation.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['admin-donations']);
+      setDonationDialogOpen(false);
+      resetDonationForm();
+    }
+  });
+
   // Reset forms
   const resetProgramForm = () => {
     setProgramForm({ name: '', location_id: '', description: '', duration_weeks: '' });
@@ -291,17 +312,18 @@ export default function ActivitiesManager() {
   };
 
   const resetLocationForm = () => {
-    setLocationForm({ name: '', address: '', phone: '', email: '' });
+    setLocationForm({ name: '', address: '', phone: '', email: '', description: '' });
     setEditingLocation(null);
   };
 
   const resetAddOnForm = () => {
-    setAddOnForm({ name: '', description: '', type: 'lunch_program', price: '', pricing_type: 'per_week' });
+    setAddOnForm({ name: '', description: '', price: '', pricing_type: 'per_week', category: 'other', location_id: '' });
     setEditingAddOn(null);
   };
 
   const resetDonationForm = () => {
-    setDonationForm({ campaign_name: '', description: '', goal_amount: '' });
+    setDonationForm({ campaign_name: '', description: '', goal_amount: '', suggested_amounts: '25,50,100,250', start_date: '', end_date: '', image_url: '' });
+    setEditingDonation(null);
   };
 
   // Handlers
@@ -370,10 +392,14 @@ export default function ActivitiesManager() {
     const data = {
       ...donationForm,
       goal_amount: parseFloat(donationForm.goal_amount),
-      raised_amount: 0,
-      is_active: true
+      suggested_amounts: donationForm.suggested_amounts.split(',').map(s => parseFloat(s.trim())).filter(n => !isNaN(n))
     };
-    createDonationMutation.mutate(data);
+    
+    if (editingDonation) {
+      updateDonationMutation.mutate({ id: editingDonation.id, data });
+    } else {
+      createDonationMutation.mutate(data);
+    }
   };
 
   const openProgramDialog = (program = null, locationId = null) => {
@@ -430,7 +456,8 @@ export default function ActivitiesManager() {
         name: location.name,
         address: location.address || '',
         phone: location.phone || '',
-        email: location.email || ''
+        email: location.email || '',
+        description: location.description || ''
       });
     }
     setLocationDialogOpen(true);
@@ -442,12 +469,29 @@ export default function ActivitiesManager() {
       setAddOnForm({
         name: addOn.name,
         description: addOn.description || '',
-        type: addOn.type,
         price: addOn.price.toString(),
-        pricing_type: addOn.pricing_type
+        pricing_type: addOn.pricing_type,
+        category: addOn.category,
+        location_id: addOn.location_id || ''
       });
     }
     setAddOnDialogOpen(true);
+  };
+
+  const openDonationDialog = (donation = null) => {
+    if (donation) {
+      setEditingDonation(donation);
+      setDonationForm({
+        campaign_name: donation.campaign_name,
+        description: donation.description || '',
+        goal_amount: donation.goal_amount.toString(),
+        suggested_amounts: donation.suggested_amounts?.join(',') || '25,50,100,250',
+        start_date: donation.start_date || '',
+        end_date: donation.end_date || '',
+        image_url: donation.image_url || ''
+      });
+    }
+    setDonationDialogOpen(true);
   };
 
   const toggleLocation = (locationId) => {
@@ -503,7 +547,7 @@ export default function ActivitiesManager() {
             Merchandise
           </TabsTrigger>
           <TabsTrigger value="addons" className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4" />
+            <Gift className="w-4 h-4" />
             Add-Ons
           </TabsTrigger>
           <TabsTrigger value="donations" className="flex items-center gap-2">
@@ -534,18 +578,16 @@ export default function ActivitiesManager() {
                     <CardContent className="p-4">
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-2">
-                            <MapPin className="w-5 h-5 text-orange-500" />
-                            <h3 className="font-semibold text-lg">{location.name}</h3>
-                          </div>
+                          <h3 className="font-semibold text-lg">{location.name}</h3>
                           {location.address && (
-                            <p className="text-sm text-gray-600 mb-1">📍 {location.address}</p>
+                            <p className="text-sm text-gray-600 mt-1">{location.address}</p>
                           )}
-                          {location.phone && (
-                            <p className="text-sm text-gray-600 mb-1">📞 {location.phone}</p>
-                          )}
-                          {location.email && (
-                            <p className="text-sm text-gray-600">✉️ {location.email}</p>
+                          <div className="flex gap-4 mt-2 text-sm text-gray-500">
+                            {location.phone && <span>📞 {location.phone}</span>}
+                            {location.email && <span>📧 {location.email}</span>}
+                          </div>
+                          {location.description && (
+                            <p className="text-sm text-gray-500 mt-2">{location.description}</p>
                           )}
                         </div>
                         <Button
@@ -737,54 +779,60 @@ export default function ActivitiesManager() {
           <Card className="border-0 shadow-md">
             <CardHeader>
               <div className="flex items-center justify-between">
-                <CardTitle>Add-Ons & Upsells</CardTitle>
+                <CardTitle>Add-Ons & Upgrades</CardTitle>
                 <Button
                   className="bg-orange-500 hover:bg-orange-600"
                   onClick={() => openAddOnDialog()}
                 >
                   <Plus className="w-4 h-4 mr-2" />
-                  Add Add-On
+                  Add Item
                 </Button>
               </div>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {addOns.map(addOn => (
-                  <Card key={addOn.id} className="border">
-                    <CardContent className="p-4">
-                      <div className="flex items-start justify-between mb-3">
-                        <div className="flex-1">
-                          <h3 className="font-semibold">{addOn.name}</h3>
-                          <Badge variant="outline" className="mt-1 capitalize">
-                            {addOn.type.replace('_', ' ')}
-                          </Badge>
-                        </div>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => openAddOnDialog(addOn)}
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                      {addOn.description && (
-                        <p className="text-sm text-gray-600 mb-3">{addOn.description}</p>
-                      )}
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-lg text-orange-600">${addOn.price}</span>
-                        <span className="text-sm text-gray-500 capitalize">
-                          {addOn.pricing_type.replace('_', ' ')}
-                        </span>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Category</TableHead>
+                    <TableHead>Price</TableHead>
+                    <TableHead>Pricing Type</TableHead>
+                    <TableHead>Location</TableHead>
+                    <TableHead></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {addOns.map(addOn => {
+                    const location = locations.find(l => l.id === addOn.location_id);
+                    return (
+                      <TableRow key={addOn.id}>
+                        <TableCell className="font-medium">{addOn.name}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="capitalize">{addOn.category}</Badge>
+                        </TableCell>
+                        <TableCell>${addOn.price}</TableCell>
+                        <TableCell className="capitalize">{addOn.pricing_type.replace('_', ' ')}</TableCell>
+                        <TableCell className="text-sm text-gray-500">
+                          {location?.name || 'All Locations'}
+                        </TableCell>
+                        <TableCell>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => openAddOnDialog(addOn)}
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
               {addOns.length === 0 && (
                 <div className="text-center py-12 text-gray-500">
-                  <Sparkles className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+                  <Gift className="w-12 h-12 mx-auto mb-3 text-gray-300" />
                   <p>No add-ons created yet</p>
-                  <p className="text-sm mt-2">Add lunch programs, extended care, and other upsells</p>
                 </div>
               )}
             </CardContent>
@@ -796,78 +844,72 @@ export default function ActivitiesManager() {
           <Card className="border-0 shadow-md">
             <CardHeader>
               <div className="flex items-center justify-between">
-                <CardTitle>Donation Campaigns</CardTitle>
+                <CardTitle>Fundraising Campaigns</CardTitle>
                 <Button
                   className="bg-orange-500 hover:bg-orange-600"
-                  onClick={() => setDonationDialogOpen(true)}
+                  onClick={() => openDonationDialog()}
                 >
                   <Plus className="w-4 h-4 mr-2" />
-                  New Campaign
+                  Create Campaign
                 </Button>
               </div>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {donations
-                  .reduce((acc, donation) => {
-                    const existing = acc.find(d => d.campaign_name === donation.campaign_name);
-                    if (existing) {
-                      existing.raised_amount += donation.amount;
-                      existing.donor_count += 1;
-                    } else {
-                      acc.push({
-                        ...donation,
-                        raised_amount: donation.amount,
-                        donor_count: 1
-                      });
-                    }
-                    return acc;
-                  }, [])
-                  .map((campaign, idx) => {
-                    const percentage = Math.min((campaign.raised_amount / campaign.goal_amount) * 100, 100);
-                    return (
-                      <Card key={idx} className="border">
-                        <CardContent className="p-6">
-                          <div className="flex items-start justify-between mb-4">
-                            <div>
-                              <h3 className="font-semibold text-lg">{campaign.campaign_name}</h3>
-                              {campaign.description && (
-                                <p className="text-sm text-gray-600 mt-1">{campaign.description}</p>
-                              )}
-                            </div>
-                            <Badge className="bg-emerald-100 text-emerald-700">
-                              {campaign.donor_count} donors
-                            </Badge>
+                {donations.map(donation => {
+                  const raised = donationRecords
+                    .filter(r => r.donation_campaign_id === donation.id && r.payment_status === 'completed')
+                    .reduce((sum, r) => sum + r.amount, 0);
+                  const progress = (raised / donation.goal_amount) * 100;
+                  
+                  return (
+                    <Card key={donation.id} className="border">
+                      <CardContent className="p-6">
+                        <div className="flex items-start justify-between mb-4">
+                          <div className="flex-1">
+                            <h3 className="font-semibold text-lg">{donation.campaign_name}</h3>
+                            {donation.description && (
+                              <p className="text-sm text-gray-600 mt-1">{donation.description}</p>
+                            )}
+                            {donation.start_date && donation.end_date && (
+                              <p className="text-xs text-gray-500 mt-2">
+                                {format(parseISO(donation.start_date), 'MMM d')} - {format(parseISO(donation.end_date), 'MMM d, yyyy')}
+                              </p>
+                            )}
                           </div>
-                          <div className="space-y-2">
-                            <div className="flex items-center justify-between text-sm">
-                              <span className="text-gray-500">Progress</span>
-                              <span className="font-semibold">
-                                ${campaign.raised_amount.toFixed(2)} / ${campaign.goal_amount.toFixed(2)}
-                              </span>
-                            </div>
-                            <div className="w-full bg-gray-200 rounded-full h-3">
-                              <div
-                                className="bg-gradient-to-r from-orange-500 to-pink-500 h-3 rounded-full transition-all"
-                                style={{ width: `${percentage}%` }}
-                              />
-                            </div>
-                            <p className="text-xs text-gray-500 text-right">
-                              {percentage.toFixed(0)}% funded
-                            </p>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => openDonationDialog(donation)}
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                        
+                        <div className="space-y-2">
+                          <div className="flex justify-between text-sm">
+                            <span className="text-gray-600">Progress</span>
+                            <span className="font-semibold">${raised.toLocaleString()} / ${donation.goal_amount.toLocaleString()}</span>
                           </div>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
+                          <div className="w-full bg-gray-200 rounded-full h-3">
+                            <div 
+                              className="bg-gradient-to-r from-orange-500 to-pink-500 h-3 rounded-full transition-all"
+                              style={{ width: `${Math.min(progress, 100)}%` }}
+                            />
+                          </div>
+                          <p className="text-xs text-gray-500">{progress.toFixed(1)}% of goal</p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+                {donations.length === 0 && (
+                  <div className="text-center py-12 text-gray-500">
+                    <Heart className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+                    <p>No donation campaigns yet</p>
+                  </div>
+                )}
               </div>
-              {donations.length === 0 && (
-                <div className="text-center py-12 text-gray-500">
-                  <Heart className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-                  <p>No donation campaigns yet</p>
-                  <p className="text-sm mt-2">Create fundraisers to support your camp's mission</p>
-                </div>
-              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -1096,7 +1138,7 @@ export default function ActivitiesManager() {
             <div className="space-y-2">
               <Label>Location Name *</Label>
               <Input
-                placeholder="e.g., Downtown Campus"
+                placeholder="e.g., Main Campus"
                 value={locationForm.name}
                 onChange={(e) => setLocationForm({ ...locationForm, name: e.target.value })}
               />
@@ -1104,26 +1146,36 @@ export default function ActivitiesManager() {
             <div className="space-y-2">
               <Label>Address</Label>
               <Input
-                placeholder="123 Main St, City, State 12345"
+                placeholder="123 Camp Road"
                 value={locationForm.address}
                 onChange={(e) => setLocationForm({ ...locationForm, address: e.target.value })}
               />
             </div>
-            <div className="space-y-2">
-              <Label>Phone Number</Label>
-              <Input
-                placeholder="(555) 123-4567"
-                value={locationForm.phone}
-                onChange={(e) => setLocationForm({ ...locationForm, phone: e.target.value })}
-              />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Phone</Label>
+                <Input
+                  placeholder="(555) 123-4567"
+                  value={locationForm.phone}
+                  onChange={(e) => setLocationForm({ ...locationForm, phone: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Email</Label>
+                <Input
+                  type="email"
+                  placeholder="location@camp.com"
+                  value={locationForm.email}
+                  onChange={(e) => setLocationForm({ ...locationForm, email: e.target.value })}
+                />
+              </div>
             </div>
             <div className="space-y-2">
-              <Label>Email</Label>
-              <Input
-                type="email"
-                placeholder="location@camp.com"
-                value={locationForm.email}
-                onChange={(e) => setLocationForm({ ...locationForm, email: e.target.value })}
+              <Label>Description</Label>
+              <Textarea
+                placeholder="Additional details about this location..."
+                value={locationForm.description}
+                onChange={(e) => setLocationForm({ ...locationForm, description: e.target.value })}
               />
             </div>
           </div>
@@ -1142,7 +1194,7 @@ export default function ActivitiesManager() {
         </DialogContent>
       </Dialog>
 
-      {/* AddOn Dialog */}
+      {/* Add-On Dialog */}
       <Dialog open={addOnDialogOpen} onOpenChange={setAddOnDialogOpen}>
         <DialogContent>
           <DialogHeader>
@@ -1152,27 +1204,47 @@ export default function ActivitiesManager() {
             <div className="space-y-2">
               <Label>Name *</Label>
               <Input
-                placeholder="e.g., Daily Lunch Program"
+                placeholder="e.g., Extended Care, Lunch Program"
                 value={addOnForm.name}
                 onChange={(e) => setAddOnForm({ ...addOnForm, name: e.target.value })}
               />
             </div>
-            <div className="space-y-2">
-              <Label>Type *</Label>
-              <Select
-                value={addOnForm.type}
-                onValueChange={(v) => setAddOnForm({ ...addOnForm, type: v })}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="lunch_program">Lunch Program</SelectItem>
-                  <SelectItem value="extended_care">Extended Care</SelectItem>
-                  <SelectItem value="transportation">Transportation</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Category *</Label>
+                <Select
+                  value={addOnForm.category}
+                  onValueChange={(v) => setAddOnForm({ ...addOnForm, category: v })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="food">Food</SelectItem>
+                    <SelectItem value="care">Care</SelectItem>
+                    <SelectItem value="transportation">Transportation</SelectItem>
+                    <SelectItem value="equipment">Equipment</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Pricing Type *</Label>
+                <Select
+                  value={addOnForm.pricing_type}
+                  onValueChange={(v) => setAddOnForm({ ...addOnForm, pricing_type: v })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="per_day">Per Day</SelectItem>
+                    <SelectItem value="per_week">Per Week</SelectItem>
+                    <SelectItem value="per_session">Per Session</SelectItem>
+                    <SelectItem value="one_time">One Time</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -1185,19 +1257,19 @@ export default function ActivitiesManager() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Pricing Type *</Label>
+                <Label>Location</Label>
                 <Select
-                  value={addOnForm.pricing_type}
-                  onValueChange={(v) => setAddOnForm({ ...addOnForm, pricing_type: v })}
+                  value={addOnForm.location_id}
+                  onValueChange={(v) => setAddOnForm({ ...addOnForm, location_id: v })}
                 >
                   <SelectTrigger>
-                    <SelectValue />
+                    <SelectValue placeholder="All Locations" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="per_week">Per Week</SelectItem>
-                    <SelectItem value="per_session">Per Session</SelectItem>
-                    <SelectItem value="per_day">Per Day</SelectItem>
-                    <SelectItem value="one_time">One Time</SelectItem>
+                    <SelectItem value={null}>All Locations</SelectItem>
+                    {locations.map(loc => (
+                      <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -1205,7 +1277,7 @@ export default function ActivitiesManager() {
             <div className="space-y-2">
               <Label>Description</Label>
               <Textarea
-                placeholder="Describe what's included..."
+                placeholder="Details about this add-on..."
                 value={addOnForm.description}
                 onChange={(e) => setAddOnForm({ ...addOnForm, description: e.target.value })}
               />
@@ -1228,35 +1300,71 @@ export default function ActivitiesManager() {
 
       {/* Donation Dialog */}
       <Dialog open={donationDialogOpen} onOpenChange={setDonationDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Create Donation Campaign</DialogTitle>
+            <DialogTitle>{editingDonation ? 'Edit Campaign' : 'Create Fundraising Campaign'}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label>Campaign Name *</Label>
               <Input
-                placeholder="e.g., Summer Scholarship Fund"
+                placeholder="e.g., New Playground Fund"
                 value={donationForm.campaign_name}
                 onChange={(e) => setDonationForm({ ...donationForm, campaign_name: e.target.value })}
               />
             </div>
             <div className="space-y-2">
-              <Label>Goal Amount *</Label>
-              <Input
-                type="number"
-                placeholder="5000.00"
-                value={donationForm.goal_amount}
-                onChange={(e) => setDonationForm({ ...donationForm, goal_amount: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
               <Label>Description</Label>
               <Textarea
-                placeholder="Explain the campaign's purpose and impact..."
+                placeholder="Tell parents what this fundraiser supports..."
                 value={donationForm.description}
                 onChange={(e) => setDonationForm({ ...donationForm, description: e.target.value })}
                 className="h-24"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Goal Amount *</Label>
+                <Input
+                  type="number"
+                  placeholder="10000"
+                  value={donationForm.goal_amount}
+                  onChange={(e) => setDonationForm({ ...donationForm, goal_amount: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Suggested Amounts (comma-separated)</Label>
+                <Input
+                  placeholder="25,50,100,250"
+                  value={donationForm.suggested_amounts}
+                  onChange={(e) => setDonationForm({ ...donationForm, suggested_amounts: e.target.value })}
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Start Date</Label>
+                <Input
+                  type="date"
+                  value={donationForm.start_date}
+                  onChange={(e) => setDonationForm({ ...donationForm, start_date: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>End Date</Label>
+                <Input
+                  type="date"
+                  value={donationForm.end_date}
+                  onChange={(e) => setDonationForm({ ...donationForm, end_date: e.target.value })}
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Image URL</Label>
+              <Input
+                placeholder="https://..."
+                value={donationForm.image_url}
+                onChange={(e) => setDonationForm({ ...donationForm, image_url: e.target.value })}
               />
             </div>
           </div>
@@ -1269,7 +1377,7 @@ export default function ActivitiesManager() {
               disabled={!donationForm.campaign_name || !donationForm.goal_amount}
               className="bg-orange-500 hover:bg-orange-600"
             >
-              Create Campaign
+              {editingDonation ? 'Update' : 'Create'}
             </Button>
           </DialogFooter>
         </DialogContent>
