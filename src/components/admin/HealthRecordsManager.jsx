@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { 
-  Heart, Search, AlertTriangle, Pill, FileText, Phone, User, Mail, Download, FileDown
+  Heart, Search, AlertTriangle, Pill, FileText, Phone, User, Mail, Download, FileDown, UserCheck
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
@@ -234,7 +234,11 @@ export default function HealthRecordsManager() {
       'Dietary Restrictions',
       'Special Needs',
       'Immunizations Current',
-      'Emergency Contacts'
+      'Consent to Treat',
+      'Last Tetanus Date',
+      'Additional Notes',
+      'Emergency Contacts',
+      'Authorized Pickups'
     ];
 
     const rows = records.map(record => [
@@ -250,7 +254,11 @@ export default function HealthRecordsManager() {
       record.dietary_restrictions?.join('; ') || '',
       record.special_needs || '',
       record.immunizations_current ? 'Yes' : 'No',
-      record.emergency_contacts?.map(c => `${c.name} (${c.phone})`).join('; ') || ''
+      record.consent_to_treat ? 'Yes' : 'No',
+      record.last_tetanus_date ? new Date(record.last_tetanus_date).toLocaleDateString() : '',
+      record.additional_notes || '',
+      record.emergency_contacts?.map(c => `${c.name} (${c.phone})`).join('; ') || '',
+      record.authorized_pickups?.map(c => `${c.name} - ${c.relation} (${c.phone})`).join('; ') || ''
     ]);
 
     const csvContent = [
@@ -581,7 +589,7 @@ export default function HealthRecordsManager() {
                         <div key={idx} className="flex items-center justify-between p-2 border rounded">
                           <div>
                             <p className="font-medium text-sm">{contact.name}</p>
-                            <p className="text-xs text-gray-500">{contact.relationship}</p>
+                            <p className="text-xs text-gray-500">{contact.relationship}{contact.is_primary ? ' (Primary)' : ''}</p>
                           </div>
                           <p className="text-sm font-mono">{contact.phone}</p>
                         </div>
@@ -620,7 +628,7 @@ export default function HealthRecordsManager() {
               </div>
 
               {/* Additional Info */}
-              {(selectedRecord.dietary_restrictions?.length > 0 || selectedRecord.special_needs) && (
+              {(selectedRecord.dietary_restrictions?.length > 0 || selectedRecord.special_needs || selectedRecord.additional_notes || selectedRecord.last_tetanus_date || selectedRecord.immunizations_current !== undefined || selectedRecord.consent_to_treat !== undefined) && (
                 <Card>
                   <CardHeader>
                     <CardTitle className="text-base">Additional Information</CardTitle>
@@ -638,6 +646,55 @@ export default function HealthRecordsManager() {
                         <p className="text-sm text-gray-600">{selectedRecord.special_needs}</p>
                       </div>
                     )}
+                    {selectedRecord.last_tetanus_date && (
+                      <div>
+                        <p className="font-medium text-sm">Last Tetanus Date:</p>
+                        <p className="text-sm text-gray-600">{new Date(selectedRecord.last_tetanus_date).toLocaleDateString()}</p>
+                      </div>
+                    )}
+                    {selectedRecord.immunizations_current !== undefined && (
+                      <div>
+                        <p className="font-medium text-sm">Immunizations Current:</p>
+                        <p className="text-sm text-gray-600">{selectedRecord.immunizations_current ? 'Yes' : 'No'}</p>
+                      </div>
+                    )}
+                    {selectedRecord.consent_to_treat !== undefined && (
+                      <div>
+                        <p className="font-medium text-sm">Consent to Treat:</p>
+                        <p className="text-sm text-gray-600">{selectedRecord.consent_to_treat ? 'Yes' : 'No'}</p>
+                      </div>
+                    )}
+                    {selectedRecord.additional_notes && (
+                      <div>
+                        <p className="font-medium text-sm">Additional Notes:</p>
+                        <p className="text-sm text-gray-600">{selectedRecord.additional_notes}</p>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Authorized Pickups */}
+              {selectedRecord.authorized_pickups?.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <UserCheck className="w-5 h-5" />
+                      Authorized Pickups
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      {selectedRecord.authorized_pickups.map((pickup, idx) => (
+                        <div key={idx} className="flex items-center justify-between p-3 border rounded-lg bg-gray-50">
+                          <div>
+                            <p className="font-medium text-sm">{pickup.name}</p>
+                            <p className="text-xs text-gray-500">{pickup.relation}</p>
+                          </div>
+                          <p className="text-sm font-mono">{pickup.phone}</p>
+                        </div>
+                      ))}
+                    </div>
                   </CardContent>
                 </Card>
               )}

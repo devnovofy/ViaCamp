@@ -490,7 +490,7 @@ export default function Step5Medical() {
             Back
           </Button>
           <Button
-            className="flex-1 h-12 bg-orange-500 hover:bg-orange-600 text-white"
+            className="flex-1 h-12 bg-green-600 hover:bg-green-700 text-white"
             onClick={handleContinue}
             disabled={!hasValidPickups}
           >
