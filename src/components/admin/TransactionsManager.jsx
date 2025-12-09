@@ -9,13 +9,20 @@ import {
   Table, TableBody, TableCell, TableHead, 
   TableHeader, TableRow 
 } from '@/components/ui/table';
-import { AlertTriangle, CreditCard, DollarSign, Mail, Eye } from 'lucide-react';
+import { AlertTriangle, CreditCard, DollarSign, Mail, Eye, Filter, X } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { format, parseISO, addMonths, isBefore } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 
 export default function TransactionsManager() {
   const [activeTab, setActiveTab] = useState('failed');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [minAmount, setMinAmount] = useState('');
+  const [maxAmount, setMaxAmount] = useState('');
+  const [selectedLocation, setSelectedLocation] = useState('');
 
   const { data: orders = [] } = useQuery({
     queryKey: ['transactions-orders'],
@@ -37,9 +44,77 @@ export default function TransactionsManager() {
     queryFn: () => base44.entities.Camper.list()
   });
 
+  const { data: locations = [] } = useQuery({
+    queryKey: ['locations'],
+    queryFn: () => base44.entities.CampLocation.list()
+  });
+
+  const { data: registrations = [] } = useQuery({
+    queryKey: ['transactions-registrations'],
+    queryFn: () => base44.entities.Registration.list()
+  });
+
+  const { data: sessions = [] } = useQuery({
+    queryKey: ['transactions-sessions'],
+    queryFn: () => base44.entities.CampSession.list()
+  });
+
+  const { data: programs = [] } = useQuery({
+    queryKey: ['transactions-programs'],
+    queryFn: () => base44.entities.Program.list()
+  });
+
+  // Helper to get location for an order
+  const getOrderLocation = (order) => {
+    const orderRegistrations = registrations.filter(r => r.parent_email === order.parent_email);
+    if (orderRegistrations.length === 0) return null;
+    
+    const sessionId = orderRegistrations[0].session_id;
+    const session = sessions.find(s => s.id === sessionId);
+    if (!session) return null;
+    
+    const program = programs.find(p => p.id === session.program_id);
+    return program?.location_id || null;
+  };
+
+  // Filter function
+  const applyFilters = (items, getAmount, getDate) => {
+    return items.filter(item => {
+      // Date filter
+      if (startDate || endDate) {
+        const itemDate = getDate(item);
+        if (!itemDate) return false;
+        const date = parseISO(itemDate);
+        if (startDate && date < parseISO(startDate)) return false;
+        if (endDate && date > parseISO(endDate)) return false;
+      }
+
+      // Amount filter
+      const amount = getAmount(item);
+      if (minAmount && amount < parseFloat(minAmount)) return false;
+      if (maxAmount && amount > parseFloat(maxAmount)) return false;
+
+      // Location filter
+      if (selectedLocation) {
+        const locationId = getOrderLocation(item);
+        if (locationId !== selectedLocation) return false;
+      }
+
+      return true;
+    });
+  };
+
   // Failed Transactions
-  const failedOrders = orders.filter(o => o.payment_status === 'failed');
-  const failedPayments = payments.filter(p => p.status === 'failed');
+  const failedOrders = applyFilters(
+    orders.filter(o => o.payment_status === 'failed'),
+    (o) => o.total || 0,
+    (o) => o.created_date
+  );
+  const failedPayments = applyFilters(
+    payments.filter(p => p.status === 'failed'),
+    (p) => p.amount || 0,
+    (p) => p.created_date
+  );
 
   // Expiring Credit Cards (within 2 months)
   const twoMonthsFromNow = addMonths(new Date(), 2);
@@ -50,9 +125,21 @@ export default function TransactionsManager() {
   });
 
   // Unsettled Accounts
-  const unsettledOrders = orders.filter(o => 
-    o.payment_status === 'pending' || o.payment_status === 'partial'
+  const unsettledOrders = applyFilters(
+    orders.filter(o => o.payment_status === 'pending' || o.payment_status === 'partial'),
+    (o) => o.total || 0,
+    (o) => o.created_date
   );
+
+  const hasActiveFilters = startDate || endDate || minAmount || maxAmount || selectedLocation;
+
+  const clearFilters = () => {
+    setStartDate('');
+    setEndDate('');
+    setMinAmount('');
+    setMaxAmount('');
+    setSelectedLocation('');
+  };
 
   const getCamperName = (camperId) => {
     const camper = campers.find(c => c.id === camperId);
@@ -67,6 +154,86 @@ export default function TransactionsManager() {
           <p className="text-sm text-gray-500 mt-1">Monitor failed transactions, expiring cards, and outstanding balances</p>
         </div>
       </div>
+
+      {/* Filters */}
+      <Card className="border-0 shadow-md">
+        <CardContent className="p-4">
+          <div className="flex items-center gap-4">
+            <Filter className="w-5 h-5 text-gray-400 flex-shrink-0" />
+            
+            <div className="flex-1 grid grid-cols-1 md:grid-cols-5 gap-3">
+              <div className="space-y-1">
+                <label className="text-xs text-gray-500">Start Date</label>
+                <Input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="h-9"
+                />
+              </div>
+              
+              <div className="space-y-1">
+                <label className="text-xs text-gray-500">End Date</label>
+                <Input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="h-9"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs text-gray-500">Min Amount</label>
+                <Input
+                  type="number"
+                  placeholder="$0"
+                  value={minAmount}
+                  onChange={(e) => setMinAmount(e.target.value)}
+                  className="h-9"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs text-gray-500">Max Amount</label>
+                <Input
+                  type="number"
+                  placeholder="$9999"
+                  value={maxAmount}
+                  onChange={(e) => setMaxAmount(e.target.value)}
+                  className="h-9"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs text-gray-500">Location</label>
+                <Select value={selectedLocation} onValueChange={setSelectedLocation}>
+                  <SelectTrigger className="h-9">
+                    <SelectValue placeholder="All Locations" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={null}>All Locations</SelectItem>
+                    {locations.map(loc => (
+                      <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {hasActiveFilters && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={clearFilters}
+                className="flex-shrink-0"
+              >
+                <X className="w-4 h-4 mr-1" />
+                Clear
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Summary Cards */}
       <div className="grid grid-cols-3 gap-4">
