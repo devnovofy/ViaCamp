@@ -6,14 +6,23 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { 
-  Heart, Search, AlertTriangle, Pill, FileText, Phone, User
+  Heart, Search, AlertTriangle, Pill, FileText, Phone, User, Mail
 } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 
 export default function HealthRecordsManager() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRecord, setSelectedRecord] = useState(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [emailDialogOpen, setEmailDialogOpen] = useState(false);
+  const [selectedParent, setSelectedParent] = useState(null);
+  const [emailForm, setEmailForm] = useState({ subject: '', body: '' });
+  const [selectedTemplate, setSelectedTemplate] = useState('');
 
   const { data: campers = [] } = useQuery({
     queryKey: ['all-campers'],
@@ -24,6 +33,13 @@ export default function HealthRecordsManager() {
     queryKey: ['health-records'],
     queryFn: () => base44.entities.HealthRecord.list()
   });
+
+  const { data: emailTemplates = [] } = useQuery({
+    queryKey: ['email-templates'],
+    queryFn: () => base44.entities.EmailTemplate.list()
+  });
+
+  const queryClient = useQueryClient();
 
   const enrichedRecords = healthRecords.map(record => {
     const camper = campers.find(c => c.id === record.camper_id);
@@ -42,6 +58,75 @@ export default function HealthRecordsManager() {
   const viewDetails = (record) => {
     setSelectedRecord(record);
     setDetailsOpen(true);
+  };
+
+  const sendEmailMutation = useMutation({
+    mutationFn: async ({ email, subject, body }) => {
+      await base44.integrations.Core.SendEmail({
+        to: email,
+        subject,
+        body
+      });
+    },
+    onSuccess: () => {
+      toast.success('Email sent successfully');
+      setEmailDialogOpen(false);
+      setEmailForm({ subject: '', body: '' });
+      setSelectedParent(null);
+      setSelectedTemplate('');
+    },
+    onError: (error) => {
+      toast.error('Failed to send email');
+      console.error(error);
+    }
+  });
+
+  const handleTemplateSelect = (templateId) => {
+    setSelectedTemplate(templateId);
+    if (templateId) {
+      const template = emailTemplates.find(t => t.id === templateId);
+      if (template && selectedParent) {
+        let subject = template.subject;
+        let body = template.body;
+        
+        subject = subject.replace(/\{\{parent_email\}\}/g, selectedParent.email);
+        subject = subject.replace(/\{\{camper_name\}\}/g, selectedParent.camperName);
+        
+        body = body.replace(/\{\{parent_email\}\}/g, selectedParent.email);
+        body = body.replace(/\{\{camper_name\}\}/g, selectedParent.camperName);
+        body = body.replace(/\{\{camp_name\}\}/g, 'Camp');
+        
+        setEmailForm({ subject, body });
+      }
+    }
+  };
+
+  const handleSendEmail = () => {
+    if (selectedParent) {
+      sendEmailMutation.mutate({
+        email: selectedParent.email,
+        subject: emailForm.subject,
+        body: emailForm.body
+      });
+    }
+  };
+
+  const openEmailDialog = (parentEmail, camperName) => {
+    setSelectedParent({ email: parentEmail, camperName });
+    
+    const medicalTemplates = emailTemplates.filter(t => t.category === 'medical');
+    if (medicalTemplates.length > 0) {
+      handleTemplateSelect(medicalTemplates[0].id);
+      setSelectedTemplate(medicalTemplates[0].id);
+    } else {
+      setEmailForm({ 
+        subject: 'Medical Form Required',
+        body: `Dear Parent,\n\nWe still need the medical form for ${camperName}. Please complete it at your earliest convenience.\n\nThank you!`
+      });
+      setSelectedTemplate('');
+    }
+    
+    setEmailDialogOpen(true);
   };
 
   const incompleteRecords = enrichedRecords.filter(r => !r.form_completed);
@@ -154,9 +239,25 @@ export default function HealthRecordsManager() {
                     </div>
                   </div>
                 </div>
-                <Button variant="outline" size="sm">
-                  View Details
-                </Button>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); viewDetails(record); }}>
+                    View Details
+                  </Button>
+                  {!record.form_completed && (
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openEmailDialog(record.parent_email, `${record.camper.first_name} ${record.camper.last_name}`);
+                      }}
+                      className="text-blue-600 hover:text-blue-700"
+                    >
+                      <Mail className="w-4 h-4 mr-1" />
+                      Remind
+                    </Button>
+                  )}
+                </div>
               </div>
             ))}
             {filteredRecords.length === 0 && (
