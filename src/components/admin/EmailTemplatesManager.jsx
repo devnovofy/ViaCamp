@@ -9,12 +9,34 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Plus, Edit2, Trash2, Mail, Copy } from 'lucide-react';
+import { Plus, Edit2, Trash2, Mail, Copy, Info, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
+
+const TEMPLATE_CATEGORIES = [
+  { value: 'registration', label: 'Registration', color: 'bg-blue-100 text-blue-700' },
+  { value: 'payment', label: 'Payment', color: 'bg-emerald-100 text-emerald-700' },
+  { value: 'medical', label: 'Medical', color: 'bg-rose-100 text-rose-700' },
+  { value: 'event', label: 'Event', color: 'bg-purple-100 text-purple-700' },
+  { value: 'promotional', label: 'Promotional', color: 'bg-orange-100 text-orange-700' },
+  { value: 'general', label: 'General', color: 'bg-gray-100 text-gray-700' }
+];
+
+const PLACEHOLDERS = [
+  { name: '{{parent_name}}', description: 'Parent/Guardian full name' },
+  { name: '{{parent_email}}', description: 'Parent email address' },
+  { name: '{{camper_name}}', description: 'Camper full name' },
+  { name: '{{camp_name}}', description: 'Camp/organization name' },
+  { name: '{{amount}}', description: 'Amount (payment/balance)' },
+  { name: '{{due_date}}', description: 'Payment due date' },
+  { name: '{{session_name}}', description: 'Session/program name' },
+  { name: '{{start_date}}', description: 'Session start date' },
+  { name: '{{end_date}}', description: 'Session end date' }
+];
 
 export default function EmailTemplatesManager() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState(null);
+  const [showPlaceholders, setShowPlaceholders] = useState(false);
   const [templateForm, setTemplateForm] = useState({
     name: '',
     subject: '',
@@ -92,17 +114,17 @@ export default function EmailTemplatesManager() {
     });
   };
 
-  const categoryColors = {
-    registration: 'bg-blue-100 text-blue-700',
-    payment: 'bg-green-100 text-green-700',
-    event: 'bg-purple-100 text-purple-700',
-    general: 'bg-gray-100 text-gray-700'
+  const getCategoryInfo = (category) => {
+    return TEMPLATE_CATEGORIES.find(c => c.value === category) || TEMPLATE_CATEGORIES[5];
   };
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">Email Templates</h1>
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Email Templates</h1>
+          <p className="text-sm text-gray-500 mt-1">Create reusable email templates with dynamic placeholders</p>
+        </div>
         <Button
           onClick={() => openDialog()}
           className="bg-orange-500 hover:bg-orange-600"
@@ -113,14 +135,16 @@ export default function EmailTemplatesManager() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {templates.map(template => (
+        {templates.map(template => {
+          const categoryInfo = getCategoryInfo(template.category);
+          return (
           <Card key={template.id} className="border">
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <CardTitle className="text-lg">{template.name}</CardTitle>
-                  <Badge className={`mt-2 ${categoryColors[template.category]}`}>
-                    {template.category}
+                  <Badge className={`mt-2 ${categoryInfo.color}`}>
+                    {categoryInfo.label}
                   </Badge>
                 </div>
                 <div className="flex gap-1">
@@ -166,7 +190,8 @@ export default function EmailTemplatesManager() {
               </div>
             </CardContent>
           </Card>
-        ))}
+        );
+        })}
       </div>
 
       {templates.length === 0 && (
@@ -178,40 +203,74 @@ export default function EmailTemplatesManager() {
 
       {/* Template Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingTemplate ? 'Edit Template' : 'Create Email Template'}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label>Template Name *</Label>
-              <Input
-                placeholder="e.g., Registration Confirmation"
-                value={templateForm.name}
-                onChange={(e) => setTemplateForm({ ...templateForm, name: e.target.value })}
-              />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Template Name *</Label>
+                <Input
+                  placeholder="e.g., Registration Confirmation"
+                  value={templateForm.name}
+                  onChange={(e) => setTemplateForm({ ...templateForm, name: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Category</Label>
+                <Select
+                  value={templateForm.category}
+                  onValueChange={(v) => setTemplateForm({ ...templateForm, category: v })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TEMPLATE_CATEGORIES.map(cat => (
+                      <SelectItem key={cat.value} value={cat.value}>{cat.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label>Category</Label>
-              <Select
-                value={templateForm.category}
-                onValueChange={(v) => setTemplateForm({ ...templateForm, category: v })}
+
+            {/* Placeholders Info */}
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <button
+                type="button"
+                onClick={() => setShowPlaceholders(!showPlaceholders)}
+                className="flex items-center justify-between w-full text-left"
               >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="registration">Registration</SelectItem>
-                  <SelectItem value="payment">Payment</SelectItem>
-                  <SelectItem value="event">Event</SelectItem>
-                  <SelectItem value="general">General</SelectItem>
-                </SelectContent>
-              </Select>
+                <div className="flex items-center gap-2">
+                  <Info className="w-4 h-4 text-blue-600" />
+                  <span className="text-sm font-medium text-blue-900">Available Placeholders</span>
+                </div>
+                <ChevronDown className={`w-4 h-4 text-blue-600 transition-transform ${showPlaceholders ? 'rotate-180' : ''}`} />
+              </button>
+              {showPlaceholders && (
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  {PLACEHOLDERS.map(ph => (
+                    <button
+                      key={ph.name}
+                      type="button"
+                      onClick={() => {
+                        setTemplateForm({ ...templateForm, body: templateForm.body + ' ' + ph.name });
+                      }}
+                      className="text-left p-2 bg-white rounded border hover:border-blue-400 hover:bg-blue-50 transition-colors"
+                    >
+                      <p className="text-xs font-mono text-blue-700">{ph.name}</p>
+                      <p className="text-xs text-gray-500">{ph.description}</p>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
+
             <div className="space-y-2">
               <Label>Subject Line *</Label>
               <Input
-                placeholder="Email subject"
+                placeholder="e.g., Welcome to {{camp_name}}!"
                 value={templateForm.subject}
                 onChange={(e) => setTemplateForm({ ...templateForm, subject: e.target.value })}
               />
@@ -219,11 +278,17 @@ export default function EmailTemplatesManager() {
             <div className="space-y-2">
               <Label>Email Body *</Label>
               <Textarea
-                placeholder="Email message..."
+                placeholder="Dear {{parent_name}},
+
+Thank you for registering {{camper_name}}...
+
+Best regards,
+{{camp_name}} Team"
                 value={templateForm.body}
                 onChange={(e) => setTemplateForm({ ...templateForm, body: e.target.value })}
-                className="h-64"
+                className="h-64 font-mono text-sm"
               />
+              <p className="text-xs text-gray-500">Click placeholders above to insert them into your template</p>
             </div>
           </div>
           <DialogFooter>
