@@ -8,9 +8,22 @@ import Step3Sessions from '@/components/registration/Step3Sessions';
 import Step4Merchandise from '@/components/registration/Step4Merchandise';
 import Step6Checkout from '@/components/registration/Step6Checkout';
 import { motion, AnimatePresence } from 'framer-motion';
+import { base44 } from '@/api/base44Client';
+import { useQuery } from '@tanstack/react-query';
 
 function RegistrationContent() {
   const { currentStep } = useRegistration();
+  
+  const { data: organizations = [] } = useQuery({
+    queryKey: ['organizations'],
+    queryFn: () => base44.entities.Organization.list()
+  });
+
+  const brandColors = {
+    primary: organizations[0]?.primary_color || '#10b981',
+    secondary: organizations[0]?.secondary_color || '#1e3a5f',
+    accent: organizations[0]?.accent_color || '#f97316'
+  };
 
   const renderStep = () => {
     switch (currentStep) {
@@ -26,11 +39,22 @@ function RegistrationContent() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-green-50">
+      <style>{`
+        :root {
+          --brand-primary: ${brandColors.primary};
+          --brand-secondary: ${brandColors.secondary};
+          --brand-accent: ${brandColors.accent};
+        }
+      `}</style>
+      
       {/* Header */}
       <header className="bg-white border-b border-gray-100 sticky top-0 z-50">
         <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-green-600 to-emerald-600 rounded-xl flex items-center justify-center">
+            <div 
+              className="w-10 h-10 rounded-xl flex items-center justify-center"
+              style={{ background: `linear-gradient(to bottom right, ${brandColors.primary}, ${brandColors.secondary})` }}
+            >
               <span className="text-white font-bold text-lg">V</span>
             </div>
             <span className="font-bold text-xl text-gray-900">ViaCamp</span>
@@ -42,7 +66,7 @@ function RegistrationContent() {
       </header>
 
       {/* Progress Bar */}
-      <ProgressBar currentStep={currentStep} />
+      <ProgressBar currentStep={currentStep} brandColors={brandColors} />
 
       {/* Step Content */}
       <main className="max-w-5xl mx-auto px-4 pb-12">

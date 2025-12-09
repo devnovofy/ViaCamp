@@ -11,7 +11,7 @@ const steps = [
   { id: 6, name: 'Payment' }
 ];
 
-export default function ProgressBar({ currentStep }) {
+export default function ProgressBar({ currentStep, brandColors = { primary: '#10b981', secondary: '#1e3a5f' } }) {
   return (
     <div className="w-full py-6 px-4">
       <div className="flex items-center justify-between max-w-2xl mx-auto">
@@ -22,14 +22,15 @@ export default function ProgressBar({ currentStep }) {
                 className={cn(
                   "w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold transition-all duration-300",
                   currentStep > step.id
-                    ? "bg-emerald-500 text-white"
+                    ? "text-white"
                     : currentStep === step.id
-                    ? "bg-navy-600 text-white ring-4 ring-navy-100"
+                    ? "text-white ring-4"
                     : "bg-gray-100 text-gray-400"
                 )}
                 style={{
-                  backgroundColor: currentStep > step.id ? '#10b981' : 
-                                  currentStep === step.id ? '#1e3a5f' : undefined
+                  backgroundColor: currentStep > step.id ? brandColors.primary : 
+                                  currentStep === step.id ? brandColors.secondary : undefined,
+                  ringColor: currentStep === step.id ? `${brandColors.secondary}20` : undefined
                 }}
               >
                 {currentStep > step.id ? (
@@ -49,11 +50,11 @@ export default function ProgressBar({ currentStep }) {
             </div>
             {index < steps.length - 1 && (
               <div
-                className={cn(
-                  "flex-1 h-1 mx-2 rounded-full transition-all duration-500",
-                  currentStep > step.id ? "bg-emerald-500" : "bg-gray-200"
-                )}
-              />
+                  className="flex-1 h-1 mx-2 rounded-full transition-all duration-500"
+                  style={{
+                    backgroundColor: currentStep > step.id ? brandColors.primary : '#e5e7eb'
+                  }}
+                />
             )}
           </React.Fragment>
         ))}
