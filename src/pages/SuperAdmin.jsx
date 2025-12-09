@@ -9,7 +9,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { 
   Building2, Users, DollarSign, TrendingUp, Search,
   Plus, Eye, Settings, BarChart3, CheckCircle2, 
-  AlertTriangle, Clock, Crown, Activity, Zap
+  AlertTriangle, Clock, Crown, Activity, Zap, Mail,
+  Ban, CheckCircle, ArrowUpCircle, ArrowDownCircle, Calendar
 } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
@@ -60,6 +61,36 @@ export default function SuperAdmin() {
     onSuccess: () => {
       queryClient.invalidateQueries(['global-settings']);
       toast.success('Setting updated');
+    }
+  });
+
+  const updateOrgStatusMutation = useMutation({
+    mutationFn: ({ orgId, status }) => base44.entities.Organization.update(orgId, { subscription_status: status }),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['organizations']);
+      toast.success('Organization status updated');
+    }
+  });
+
+  const updateOrgPlanMutation = useMutation({
+    mutationFn: ({ orgId, plan, fee, maxCampers }) => 
+      base44.entities.Organization.update(orgId, { 
+        subscription_plan: plan,
+        monthly_fee: fee,
+        max_campers: maxCampers
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['organizations']);
+      toast.success('Organization plan updated');
+    }
+  });
+
+  const sendEmailMutation = useMutation({
+    mutationFn: async ({ email, subject, body }) => {
+      await base44.integrations.Core.SendEmail({ to: email, subject, body });
+    },
+    onSuccess: () => {
+      toast.success('Email sent successfully');
     }
   });
 
@@ -230,6 +261,7 @@ export default function SuperAdmin() {
                         <TableHead className="text-white/70">Campers</TableHead>
                         <TableHead className="text-white/70">Revenue YTD</TableHead>
                         <TableHead className="text-white/70">MRR</TableHead>
+                        <TableHead className="text-white/70">Go Live</TableHead>
                         <TableHead className="text-right text-white/70">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -264,17 +296,79 @@ export default function SuperAdmin() {
                           <TableCell className="text-white font-medium">
                             ${org.monthly_fee || 0}
                           </TableCell>
+                          <TableCell className="text-white/70 text-sm">
+                            {org.go_live_date ? new Date(org.go_live_date).toLocaleDateString() : 
+                              <span className="text-amber-400 flex items-center gap-1">
+                                <Clock className="w-3 h-3" />
+                                Not live
+                              </span>
+                            }
+                          </TableCell>
                           <TableCell className="text-right">
-                            <div className="flex items-center justify-end gap-2">
+                            <div className="flex items-center justify-end gap-1">
                               <Link to={`${createPageUrl('Admin')}?org=${org.id}`}>
                                 <Button variant="ghost" size="sm" className="text-white hover:bg-white/10">
-                                  <Eye className="w-4 h-4 mr-1" />
-                                  View
+                                  <Eye className="w-4 h-4" />
                                 </Button>
                               </Link>
-                              <Button variant="ghost" size="sm" className="text-white hover:bg-white/10">
-                                <Settings className="w-4 h-4" />
+                              <Button 
+                                variant="ghost" 
+                                size="sm" 
+                                className="text-white hover:bg-white/10"
+                                onClick={() => {
+                                  const subject = `Hello from ViaCamp Support`;
+                                  const body = `Hi ${org.name} team,\n\nWe're reaching out to see how we can help you get the most out of ViaCamp.\n\nBest regards,\nViaCamp Support Team`;
+                                  sendEmailMutation.mutate({ email: org.contact_email, subject, body });
+                                }}
+                              >
+                                <Mail className="w-4 h-4" />
                               </Button>
+                              {org.subscription_status === 'active' ? (
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm" 
+                                  className="text-amber-400 hover:bg-white/10"
+                                  onClick={() => {
+                                    if (confirm(`Suspend ${org.name}?`)) {
+                                      updateOrgStatusMutation.mutate({ orgId: org.id, status: 'suspended' });
+                                    }
+                                  }}
+                                >
+                                  <Ban className="w-4 h-4" />
+                                </Button>
+                              ) : org.subscription_status === 'suspended' ? (
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm" 
+                                  className="text-green-400 hover:bg-white/10"
+                                  onClick={() => {
+                                    updateOrgStatusMutation.mutate({ orgId: org.id, status: 'active' });
+                                  }}
+                                >
+                                  <CheckCircle className="w-4 h-4" />
+                                </Button>
+                              ) : null}
+                              <select 
+                                className="bg-white/5 border border-white/10 text-white text-xs rounded px-2 py-1 hover:bg-white/10"
+                                value={org.subscription_plan}
+                                onChange={(e) => {
+                                  const plan = e.target.value;
+                                  const fees = { starter: 99, professional: 249, enterprise: 499 };
+                                  const limits = { starter: 100, professional: 500, enterprise: 999999 };
+                                  if (confirm(`Change ${org.name} to ${plan} plan?`)) {
+                                    updateOrgPlanMutation.mutate({ 
+                                      orgId: org.id, 
+                                      plan, 
+                                      fee: fees[plan], 
+                                      maxCampers: limits[plan] 
+                                    });
+                                  }
+                                }}
+                              >
+                                <option value="starter">Starter</option>
+                                <option value="professional">Pro</option>
+                                <option value="enterprise">Enterprise</option>
+                              </select>
                             </div>
                           </TableCell>
                         </TableRow>
