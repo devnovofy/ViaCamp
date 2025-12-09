@@ -59,7 +59,7 @@ function DashboardOverview() {
       
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="border-0 shadow-md bg-gradient-to-br from-orange-500 to-amber-500 text-white">
+        <Card className="border-0 shadow-md bg-gradient-to-br from-green-600 to-emerald-600 text-white">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
@@ -358,7 +358,7 @@ function SettingsPanel() {
               </select>
             </div>
           </div>
-          <Button className="bg-orange-500 hover:bg-orange-600">Save Changes</Button>
+          <Button className="bg-green-600 hover:bg-green-700">Save Changes</Button>
         </CardContent>
       </Card>
 
