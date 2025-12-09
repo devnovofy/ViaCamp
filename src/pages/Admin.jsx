@@ -454,7 +454,11 @@ export default function Admin() {
           <div className="mb-6 p-4 bg-gradient-to-r from-green-600 to-emerald-600 rounded-lg text-white">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <Building2 className="w-6 h-6" />
+                <img 
+                  src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/693488b3965a7d2955516e70/dcae7fad9_InitialLogos.png" 
+                  alt="ViaCamp Logo" 
+                  className="h-8 w-auto"
+                />
                 <div>
                   <p className="font-semibold">{currentOrg.name}</p>
                   <p className="text-sm text-white/80">{currentOrg.subscription_plan} plan</p>

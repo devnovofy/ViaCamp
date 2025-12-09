@@ -33,9 +33,11 @@ export default function AdminSidebar({ activeSection, onNavigate }) {
       {/* Logo */}
       <div className="p-6 border-b border-slate-700">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-500 rounded-xl flex items-center justify-center">
-            <span className="text-white font-bold text-lg">V</span>
-          </div>
+          <img 
+            src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/693488b3965a7d2955516e70/dcae7fad9_InitialLogos.png" 
+            alt="ViaCamp Logo" 
+            className="h-10 w-auto"
+          />
           <div>
             <span className="text-white font-bold text-lg">ViaCamp Admin</span>
             <p className="text-slate-400 text-xs">Operations Portal</p>
