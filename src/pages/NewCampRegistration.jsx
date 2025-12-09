@@ -123,7 +123,7 @@ export default function NewCampRegistration() {
       toast.error('Please fill in all required fields');
       return;
     }
-    if (currentStep === 2 && (!formData.org_name || !formData.contact_email)) {
+    if (currentStep === 2 && (!formData.org_name || !formData.contact_email || !formData.contact_phone)) {
       toast.error('Please fill in all required fields');
       return;
     }
@@ -245,7 +245,7 @@ export default function NewCampRegistration() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>Contact Phone</Label>
+                    <Label>Contact Phone *</Label>
                     <Input
                       placeholder="(555) 123-4567"
                       value={formData.contact_phone}
