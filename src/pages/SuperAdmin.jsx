@@ -10,7 +10,8 @@ import {
   Building2, Users, DollarSign, TrendingUp, Search,
   Plus, Eye, Settings, BarChart3, CheckCircle2, 
   AlertTriangle, Clock, Crown, Activity, Zap, Mail,
-  Ban, CheckCircle, ArrowUpCircle, ArrowDownCircle, Calendar
+  Ban, CheckCircle, ArrowUpCircle, ArrowDownCircle, Calendar,
+  FileText, Megaphone, UserCog, Receipt, Layout
 } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
@@ -54,6 +55,26 @@ export default function SuperAdmin() {
     queryFn: () => base44.entities.GlobalSettings.list()
   });
 
+  const { data: activityLogs = [] } = useQuery({
+    queryKey: ['activity-logs'],
+    queryFn: () => base44.entities.ActivityLog.list('-created_date', 100)
+  });
+
+  const { data: announcements = [] } = useQuery({
+    queryKey: ['announcements'],
+    queryFn: () => base44.entities.PlatformAnnouncement.list('-created_date')
+  });
+
+  const { data: invoices = [] } = useQuery({
+    queryKey: ['platform-invoices'],
+    queryFn: () => base44.entities.PlatformInvoice.list('-created_date')
+  });
+
+  const { data: configTemplates = [] } = useQuery({
+    queryKey: ['config-templates'],
+    queryFn: () => base44.entities.ConfigTemplate.list()
+  });
+
   const queryClient = useQueryClient();
 
   const updateSettingMutation = useMutation({
@@ -91,6 +112,30 @@ export default function SuperAdmin() {
     },
     onSuccess: () => {
       toast.success('Email sent successfully');
+    }
+  });
+
+  const createAnnouncementMutation = useMutation({
+    mutationFn: (data) => base44.entities.PlatformAnnouncement.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['announcements']);
+      toast.success('Announcement created');
+    }
+  });
+
+  const createInvoiceMutation = useMutation({
+    mutationFn: (data) => base44.entities.PlatformInvoice.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['platform-invoices']);
+      toast.success('Invoice created');
+    }
+  });
+
+  const createConfigTemplateMutation = useMutation({
+    mutationFn: (data) => base44.entities.ConfigTemplate.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['config-templates']);
+      toast.success('Template created');
     }
   });
 
@@ -227,6 +272,22 @@ export default function SuperAdmin() {
             <TabsTrigger value="analytics" className="data-[state=active]:bg-white/10 text-white">
               <BarChart3 className="w-4 h-4 mr-2" />
               Platform Analytics
+            </TabsTrigger>
+            <TabsTrigger value="activity" className="data-[state=active]:bg-white/10 text-white">
+              <FileText className="w-4 h-4 mr-2" />
+              Activity Logs
+            </TabsTrigger>
+            <TabsTrigger value="announcements" className="data-[state=active]:bg-white/10 text-white">
+              <Megaphone className="w-4 h-4 mr-2" />
+              Announcements
+            </TabsTrigger>
+            <TabsTrigger value="billing" className="data-[state=active]:bg-white/10 text-white">
+              <Receipt className="w-4 h-4 mr-2" />
+              Billing
+            </TabsTrigger>
+            <TabsTrigger value="templates" className="data-[state=active]:bg-white/10 text-white">
+              <Layout className="w-4 h-4 mr-2" />
+              Templates
             </TabsTrigger>
             <TabsTrigger value="settings" className="data-[state=active]:bg-white/10 text-white">
               <Settings className="w-4 h-4 mr-2" />
@@ -493,6 +554,283 @@ export default function SuperAdmin() {
                       })}
                     </div>
                   </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="activity" className="mt-6">
+            <Card className="border-0 bg-white/5 backdrop-blur-lg">
+              <CardHeader>
+                <CardTitle className="text-white flex items-center gap-2">
+                  <FileText className="w-5 h-5" />
+                  Activity Logs
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  {activityLogs.length > 0 ? activityLogs.map(log => {
+                    const org = organizations.find(o => o.id === log.organization_id);
+                    return (
+                      <div key={log.id} className="flex items-center justify-between p-3 bg-white/5 rounded-lg border border-white/10">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            <Badge className={
+                              log.action_type === 'login' ? 'bg-blue-100 text-blue-700' :
+                              log.action_type === 'payment' ? 'bg-green-100 text-green-700' :
+                              log.action_type === 'delete' ? 'bg-red-100 text-red-700' :
+                              'bg-gray-100 text-gray-700'
+                            }>
+                              {log.action_type}
+                            </Badge>
+                            <span className="text-white font-medium">{org?.name || 'Unknown Org'}</span>
+                          </div>
+                          <p className="text-sm text-white/70 mt-1">{log.action_description}</p>
+                          <p className="text-xs text-white/50 mt-1">
+                            {log.user_email} • {new Date(log.created_date).toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  }) : (
+                    <p className="text-center py-8 text-white/50">No activity logs yet</p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="announcements" className="mt-6">
+            <Card className="border-0 bg-white/5 backdrop-blur-lg">
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-white flex items-center gap-2">
+                    <Megaphone className="w-5 h-5" />
+                    Platform Announcements
+                  </CardTitle>
+                  <Button 
+                    onClick={() => {
+                      const title = prompt('Announcement Title:');
+                      const message = prompt('Announcement Message:');
+                      if (title && message) {
+                        createAnnouncementMutation.mutate({ title, message, type: 'info', target_audience: 'all' });
+                      }
+                    }}
+                    className="bg-emerald-600 hover:bg-emerald-700"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    New Announcement
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {announcements.length > 0 ? announcements.map(announcement => (
+                    <div key={announcement.id} className="p-4 bg-white/5 rounded-lg border border-white/10">
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-2">
+                            <h3 className="font-semibold text-white">{announcement.title}</h3>
+                            <Badge className={
+                              announcement.type === 'critical' ? 'bg-red-100 text-red-700' :
+                              announcement.type === 'warning' ? 'bg-amber-100 text-amber-700' :
+                              announcement.type === 'success' ? 'bg-green-100 text-green-700' :
+                              'bg-blue-100 text-blue-700'
+                            }>
+                              {announcement.type}
+                            </Badge>
+                            <Badge className="bg-purple-100 text-purple-700">
+                              {announcement.target_audience}
+                            </Badge>
+                          </div>
+                          <p className="text-sm text-white/70">{announcement.message}</p>
+                          {announcement.expires_at && (
+                            <p className="text-xs text-white/50 mt-2">
+                              Expires: {new Date(announcement.expires_at).toLocaleDateString()}
+                            </p>
+                          )}
+                        </div>
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={() => {
+                            if (confirm('Delete this announcement?')) {
+                              base44.entities.PlatformAnnouncement.delete(announcement.id).then(() => {
+                                queryClient.invalidateQueries(['announcements']);
+                                toast.success('Announcement deleted');
+                              });
+                            }
+                          }}
+                          className="text-red-400 hover:bg-white/10"
+                        >
+                          Delete
+                        </Button>
+                      </div>
+                    </div>
+                  )) : (
+                    <p className="text-center py-8 text-white/50">No announcements yet</p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="billing" className="mt-6">
+            <Card className="border-0 bg-white/5 backdrop-blur-lg">
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-white flex items-center gap-2">
+                    <Receipt className="w-5 h-5" />
+                    Platform Billing & Invoices
+                  </CardTitle>
+                  <Button 
+                    onClick={() => {
+                      const orgId = prompt('Organization ID:');
+                      const amount = prompt('Invoice Amount:');
+                      if (orgId && amount) {
+                        const invoiceNumber = `INV-${Date.now()}`;
+                        createInvoiceMutation.mutate({
+                          organization_id: orgId,
+                          invoice_number: invoiceNumber,
+                          amount: parseFloat(amount),
+                          status: 'pending',
+                          billing_period_start: new Date().toISOString().split('T')[0],
+                          billing_period_end: new Date(Date.now() + 30*24*60*60*1000).toISOString().split('T')[0],
+                          due_date: new Date(Date.now() + 14*24*60*60*1000).toISOString().split('T')[0]
+                        });
+                      }
+                    }}
+                    className="bg-emerald-600 hover:bg-emerald-700"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Create Invoice
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow className="border-white/10">
+                      <TableHead className="text-white/70">Invoice #</TableHead>
+                      <TableHead className="text-white/70">Organization</TableHead>
+                      <TableHead className="text-white/70">Amount</TableHead>
+                      <TableHead className="text-white/70">Status</TableHead>
+                      <TableHead className="text-white/70">Due Date</TableHead>
+                      <TableHead className="text-white/70">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {invoices.map(invoice => {
+                      const org = organizations.find(o => o.id === invoice.organization_id);
+                      return (
+                        <TableRow key={invoice.id} className="border-white/10">
+                          <TableCell className="text-white font-mono">{invoice.invoice_number}</TableCell>
+                          <TableCell className="text-white">{org?.name || 'Unknown'}</TableCell>
+                          <TableCell className="text-white font-bold">${invoice.amount.toLocaleString()}</TableCell>
+                          <TableCell>
+                            <Badge className={
+                              invoice.status === 'paid' ? 'bg-green-100 text-green-700' :
+                              invoice.status === 'overdue' ? 'bg-red-100 text-red-700' :
+                              'bg-amber-100 text-amber-700'
+                            }>
+                              {invoice.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-white/70">
+                            {invoice.due_date ? new Date(invoice.due_date).toLocaleDateString() : '-'}
+                          </TableCell>
+                          <TableCell>
+                            {invoice.status === 'pending' && (
+                              <Button 
+                                variant="ghost" 
+                                size="sm"
+                                onClick={() => {
+                                  base44.entities.PlatformInvoice.update(invoice.id, { 
+                                    status: 'paid',
+                                    paid_date: new Date().toISOString()
+                                  }).then(() => {
+                                    queryClient.invalidateQueries(['platform-invoices']);
+                                    toast.success('Invoice marked as paid');
+                                  });
+                                }}
+                                className="text-green-400 hover:bg-white/10"
+                              >
+                                Mark Paid
+                              </Button>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+                {invoices.length === 0 && (
+                  <p className="text-center py-8 text-white/50">No invoices yet</p>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="templates" className="mt-6">
+            <Card className="border-0 bg-white/5 backdrop-blur-lg">
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-white flex items-center gap-2">
+                    <Layout className="w-5 h-5" />
+                    Configuration Templates
+                  </CardTitle>
+                  <Button 
+                    onClick={() => {
+                      const name = prompt('Template Name:');
+                      const plan = prompt('Plan (starter/professional/enterprise):');
+                      if (name && plan) {
+                        createConfigTemplateMutation.mutate({
+                          name,
+                          plan,
+                          description: 'Default configuration',
+                          default_settings: {
+                            timezone: 'America/Toronto',
+                            currency: 'CAD',
+                            primary_color: '#10b981',
+                            secondary_color: '#1e3a5f',
+                            accent_color: '#f97316'
+                          },
+                          enabled_features: ['registrations', 'payments', 'health_records']
+                        });
+                      }
+                    }}
+                    className="bg-emerald-600 hover:bg-emerald-700"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    New Template
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {configTemplates.map(template => (
+                    <Card key={template.id} className="bg-white/5 border-white/10">
+                      <CardContent className="p-4">
+                        <div className="flex items-start justify-between mb-3">
+                          <div>
+                            <h3 className="font-semibold text-white">{template.name}</h3>
+                            <Badge className="mt-1 bg-emerald-100 text-emerald-700 capitalize">
+                              {template.plan}
+                            </Badge>
+                          </div>
+                        </div>
+                        <p className="text-sm text-white/70 mb-3">{template.description}</p>
+                        <div className="space-y-1 text-xs text-white/50">
+                          <p>Features: {template.enabled_features?.length || 0}</p>
+                          <p>Timezone: {template.default_settings?.timezone || 'N/A'}</p>
+                          <p>Currency: {template.default_settings?.currency || 'N/A'}</p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                  {configTemplates.length === 0 && (
+                    <p className="col-span-3 text-center py-8 text-white/50">No templates yet</p>
+                  )}
                 </div>
               </CardContent>
             </Card>
