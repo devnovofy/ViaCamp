@@ -10,14 +10,15 @@ import {
 } from 'recharts';
 import { 
   TrendingUp, Users, DollarSign, Calendar, 
-  Download, Plus, Save, LayoutGrid
+  Download
 } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { format, parseISO, subDays, startOfMonth, endOfMonth } from 'date-fns';
 
 const COLORS = ['#f97316', '#3b82f6', '#10b981', '#8b5cf6', '#ec4899'];
 
 export default function AnalyticsDashboard() {
-  const [savedLayout, setSavedLayout] = useState('default');
+  const [activeView, setActiveView] = useState('all');
 
   const { data: orders = [] } = useQuery({
     queryKey: ['analytics-orders'],
@@ -68,26 +69,17 @@ export default function AnalyticsDashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">Analytics</h1>
-        <div className="flex items-center gap-3">
-          <Select value={savedLayout} onValueChange={setSavedLayout}>
-            <SelectTrigger className="w-48">
-              <LayoutGrid className="w-4 h-4 mr-2" />
-              <SelectValue placeholder="Select view" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="default">Default View</SelectItem>
-              <SelectItem value="monday">Monday Morning</SelectItem>
-              <SelectItem value="finance">Finance Focus</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button variant="outline" size="sm">
-            <Save className="w-4 h-4 mr-2" />
-            Save Layout
-          </Button>
-        </div>
-      </div>
+      <h1 className="text-2xl font-bold text-gray-900">Analytics</h1>
+
+      <Tabs value={activeView} onValueChange={setActiveView} className="w-full">
+        <TabsList className="grid w-full max-w-md grid-cols-3">
+          <TabsTrigger value="all">Default (All)</TabsTrigger>
+          <TabsTrigger value="finance">Finance</TabsTrigger>
+          <TabsTrigger value="campers">Camper Registration</TabsTrigger>
+        </TabsList>
+
+        {/* Default (All) View */}
+        <TabsContent value="all" className="space-y-6 mt-6">
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -271,6 +263,260 @@ export default function AnalyticsDashboard() {
           </CardContent>
         </Card>
       </div>
+        </TabsContent>
+
+        {/* Finance View */}
+        <TabsContent value="finance" className="space-y-6 mt-6">
+          {/* Financial KPIs */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Card className="border-0 shadow-md">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-500">Total Revenue</p>
+                    <p className="text-3xl font-bold text-gray-900">${totalRevenue.toLocaleString()}</p>
+                  </div>
+                  <div className="p-3 bg-emerald-100 rounded-xl">
+                    <DollarSign className="w-6 h-6 text-emerald-600" />
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 mt-3 text-sm text-emerald-600">
+                  <TrendingUp className="w-4 h-4" />
+                  <span>+12% from last month</span>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-0 shadow-md">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-500">Avg Revenue/Camper</p>
+                    <p className="text-3xl font-bold text-gray-900">${avgRevenuePerCamper.toFixed(0)}</p>
+                  </div>
+                  <div className="p-3 bg-orange-100 rounded-xl">
+                    <TrendingUp className="w-6 h-6 text-orange-600" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-0 shadow-md">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-500">Outstanding Balance</p>
+                    <p className="text-3xl font-bold text-gray-900">
+                      ${orders.filter(o => o.payment_status === 'pending').reduce((sum, o) => sum + (o.total || 0), 0).toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="p-3 bg-amber-100 rounded-xl">
+                    <DollarSign className="w-6 h-6 text-amber-600" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Revenue Trend - Full Width */}
+          <Card className="border-0 shadow-md">
+            <CardHeader>
+              <CardTitle className="text-lg">Revenue Trend</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="h-80">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={revenueData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                    <XAxis dataKey="date" stroke="#9ca3af" fontSize={12} />
+                    <YAxis stroke="#9ca3af" fontSize={12} />
+                    <Tooltip />
+                    <Line 
+                      type="monotone" 
+                      dataKey="revenue" 
+                      stroke="#10b981" 
+                      strokeWidth={3}
+                      dot={{ fill: '#10b981', strokeWidth: 2 }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Financial Export Options */}
+          <Card className="border-0 shadow-md">
+            <CardHeader>
+              <CardTitle className="text-lg">Financial Reports</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <Button variant="outline" className="h-auto py-4 flex-col">
+                  <Download className="w-5 h-5 mb-2" />
+                  <span>Revenue Report</span>
+                  <span className="text-xs text-gray-400">This Month</span>
+                </Button>
+                <Button variant="outline" className="h-auto py-4 flex-col">
+                  <Download className="w-5 h-5 mb-2" />
+                  <span>Outstanding</span>
+                  <span className="text-xs text-gray-400">Unpaid Orders</span>
+                </Button>
+                <Button variant="outline" className="h-auto py-4 flex-col">
+                  <Download className="w-5 h-5 mb-2" />
+                  <span>Tax Summary</span>
+                  <span className="text-xs text-gray-400">Year to Date</span>
+                </Button>
+                <Button variant="outline" className="h-auto py-4 flex-col">
+                  <Download className="w-5 h-5 mb-2" />
+                  <span>Refunds</span>
+                  <span className="text-xs text-gray-400">All Time</span>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Camper Registration View */}
+        <TabsContent value="campers" className="space-y-6 mt-6">
+          {/* Camper KPIs */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Card className="border-0 shadow-md">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-500">Total Campers</p>
+                    <p className="text-3xl font-bold text-gray-900">{totalCampers}</p>
+                  </div>
+                  <div className="p-3 bg-blue-100 rounded-xl">
+                    <Users className="w-6 h-6 text-blue-600" />
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 mt-3 text-sm text-blue-600">
+                  <TrendingUp className="w-4 h-4" />
+                  <span>+8 this week</span>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-0 shadow-md">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-500">Total Registrations</p>
+                    <p className="text-3xl font-bold text-gray-900">{totalRegistrations}</p>
+                  </div>
+                  <div className="p-3 bg-purple-100 rounded-xl">
+                    <Calendar className="w-6 h-6 text-purple-600" />
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 mt-3 text-sm text-purple-600">
+                  <span>Across {sessions.length} sessions</span>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-0 shadow-md">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-500">Confirmed</p>
+                    <p className="text-3xl font-bold text-gray-900">
+                      {registrations.filter(r => r.status === 'confirmed').length}
+                    </p>
+                  </div>
+                  <div className="p-3 bg-emerald-100 rounded-xl">
+                    <Users className="w-6 h-6 text-emerald-600" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Charts Row */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Enrollment by Session */}
+            <Card className="border-0 shadow-md">
+              <CardHeader>
+                <CardTitle className="text-lg">Enrollment by Session</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="h-80">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={enrollmentData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                      <XAxis dataKey="name" stroke="#9ca3af" fontSize={12} />
+                      <YAxis stroke="#9ca3af" fontSize={12} />
+                      <Tooltip />
+                      <Bar dataKey="enrolled" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="capacity" fill="#e5e7eb" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Registration Status */}
+            <Card className="border-0 shadow-md">
+              <CardHeader>
+                <CardTitle className="text-lg">Registration Status Breakdown</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="h-80 flex items-center justify-center">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={statusData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={60}
+                        outerRadius={100}
+                        dataKey="value"
+                        label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                      >
+                        {statusData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Registration Export Options */}
+          <Card className="border-0 shadow-md">
+            <CardHeader>
+              <CardTitle className="text-lg">Registration Reports</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <Button variant="outline" className="h-auto py-4 flex-col">
+                  <Download className="w-5 h-5 mb-2" />
+                  <span>Daily Manifest</span>
+                  <span className="text-xs text-gray-400">PDF / Excel</span>
+                </Button>
+                <Button variant="outline" className="h-auto py-4 flex-col">
+                  <Download className="w-5 h-5 mb-2" />
+                  <span>Enrollment Report</span>
+                  <span className="text-xs text-gray-400">All Sessions</span>
+                </Button>
+                <Button variant="outline" className="h-auto py-4 flex-col">
+                  <Download className="w-5 h-5 mb-2" />
+                  <span>Medical Report</span>
+                  <span className="text-xs text-gray-400">Allergies & Flags</span>
+                </Button>
+                <Button variant="outline" className="h-auto py-4 flex-col">
+                  <Download className="w-5 h-5 mb-2" />
+                  <span>Contact List</span>
+                  <span className="text-xs text-gray-400">All Parents</span>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
