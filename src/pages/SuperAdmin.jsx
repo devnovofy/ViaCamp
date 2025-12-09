@@ -185,9 +185,11 @@ export default function SuperAdmin() {
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-500 rounded-xl flex items-center justify-center">
-                <Crown className="w-6 h-6 text-white" />
-              </div>
+              <img 
+                src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/693488b3965a7d2955516e70/dcae7fad9_InitialLogos.png" 
+                alt="ViaCamp Logo" 
+                className="h-10 w-auto"
+              />
               <div>
                 <h1 className="font-bold text-xl text-white">ViaCamp Platform</h1>
                 <p className="text-xs text-slate-400">SaaS Management Console</p>

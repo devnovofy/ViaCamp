@@ -156,9 +156,11 @@ export default function NewCampRegistration() {
         {/* Header */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-3 mb-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-emerald-500 rounded-xl flex items-center justify-center">
-              <span className="text-white font-bold text-xl">V</span>
-            </div>
+            <img 
+              src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/693488b3965a7d2955516e70/dcae7fad9_InitialLogos.png" 
+              alt="ViaCamp Logo" 
+              className="h-12 w-auto"
+            />
             <h1 className="text-3xl font-bold text-gray-900">ViaCamp</h1>
           </div>
           <p className="text-gray-600">Complete Camp Management Platform</p>
