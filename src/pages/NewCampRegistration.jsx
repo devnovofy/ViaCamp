@@ -151,7 +151,7 @@ export default function NewCampRegistration() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 to-amber-50 flex items-center justify-center p-6">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-green-50 flex items-center justify-center p-6">
       <div className="w-full max-w-4xl">
         {/* Header */}
         <div className="text-center mb-8">
@@ -170,7 +170,7 @@ export default function NewCampRegistration() {
             <React.Fragment key={step}>
               <div className="flex flex-col items-center">
                 <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                  step <= currentStep ? 'bg-green-600 text-white' : 'bg-gray-200 text-gray-400'
+                  step <= currentStep ? 'bg-emerald-600 text-white' : 'bg-gray-200 text-gray-400'
                 }`}>
                   {step < currentStep ? <CheckCircle className="w-5 h-5" /> : step}
                 </div>
@@ -180,7 +180,7 @@ export default function NewCampRegistration() {
               </div>
               {idx < 4 && (
                 <div className={`w-16 h-1 mx-2 ${
-                  step < currentStep ? 'bg-green-600' : 'bg-gray-200'
+                  step < currentStep ? 'bg-emerald-600' : 'bg-gray-200'
                 }`} />
               )}
             </React.Fragment>
@@ -301,14 +301,14 @@ export default function NewCampRegistration() {
                       key={pkg.id}
                       className={`cursor-pointer transition-all ${
                         formData.selected_package === pkg.id
-                          ? 'border-2 border-orange-500 shadow-lg'
+                          ? 'border-2 border-emerald-500 shadow-lg'
                           : 'border hover:border-gray-300'
-                      } ${pkg.popular ? 'ring-2 ring-orange-200' : ''}`}
+                      } ${pkg.popular ? 'ring-2 ring-emerald-200' : ''}`}
                       onClick={() => updateFormData('selected_package', pkg.id)}
                     >
                       <CardContent className="p-6">
                         {pkg.popular && (
-                          <Badge className="mb-3 bg-orange-500">Most Popular</Badge>
+                          <Badge className="mb-3 bg-emerald-600 text-white">Most Popular</Badge>
                         )}
                         <h3 className="text-xl font-bold mb-2">{pkg.name}</h3>
                         <div className="mb-4">
@@ -415,7 +415,7 @@ export default function NewCampRegistration() {
                         <span className="text-lg font-bold">
                           {packages.find(p => p.id === formData.selected_package)?.name}
                         </span>
-                        <span className="text-2xl font-bold text-orange-600">
+                        <span className="text-2xl font-bold text-emerald-600">
                           ${packages.find(p => p.id === formData.selected_package)?.price}/mo
                         </span>
                       </div>
@@ -443,7 +443,7 @@ export default function NewCampRegistration() {
               {currentStep < 5 ? (
                 <Button
                   onClick={handleNext}
-                  className="bg-green-600 hover:bg-green-700"
+                  className="bg-emerald-600 hover:bg-emerald-700"
                 >
                   Continue
                   <ArrowRight className="w-4 h-4 ml-2" />
@@ -452,7 +452,7 @@ export default function NewCampRegistration() {
                 <Button
                   onClick={handleSubmit}
                   disabled={createOrgMutation.isPending}
-                  className="bg-green-600 hover:bg-green-700"
+                  className="bg-emerald-600 hover:bg-emerald-700"
                 >
                   {createOrgMutation.isPending ? 'Creating Account...' : 'Complete Registration'}
                 </Button>
