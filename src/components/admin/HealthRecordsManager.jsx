@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { 
-  Heart, Search, AlertTriangle, Pill, FileText, Phone, User, Mail
+  Heart, Search, AlertTriangle, Pill, FileText, Phone, User, Mail, Download, FileDown
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
@@ -22,6 +22,10 @@ export default function HealthRecordsManager() {
   const [selectedParent, setSelectedParent] = useState(null);
   const [emailForm, setEmailForm] = useState({ subject: '', body: '' });
   const [selectedTemplate, setSelectedTemplate] = useState('');
+  const [selectedLocation, setSelectedLocation] = useState('');
+  const [selectedProgram, setSelectedProgram] = useState('');
+  const [selectedSession, setSelectedSession] = useState('');
+  const [selectedActivity, setSelectedActivity] = useState('');
 
   const { data: campers = [] } = useQuery({
     queryKey: ['all-campers'],
@@ -38,6 +42,36 @@ export default function HealthRecordsManager() {
     queryFn: () => base44.entities.EmailTemplate.list()
   });
 
+  const { data: locations = [] } = useQuery({
+    queryKey: ['locations'],
+    queryFn: () => base44.entities.CampLocation.list()
+  });
+
+  const { data: programs = [] } = useQuery({
+    queryKey: ['programs'],
+    queryFn: () => base44.entities.Program.list()
+  });
+
+  const { data: sessions = [] } = useQuery({
+    queryKey: ['sessions'],
+    queryFn: () => base44.entities.CampSession.list()
+  });
+
+  const { data: activities = [] } = useQuery({
+    queryKey: ['session-activities'],
+    queryFn: () => base44.entities.SessionActivity.list()
+  });
+
+  const { data: registrations = [] } = useQuery({
+    queryKey: ['registrations'],
+    queryFn: () => base44.entities.Registration.list()
+  });
+
+  const { data: activitySelections = [] } = useQuery({
+    queryKey: ['activity-selections'],
+    queryFn: () => base44.entities.ActivitySelection.list()
+  });
+
   const queryClient = useQueryClient();
 
   const enrichedRecords = healthRecords.map(record => {
@@ -46,12 +80,54 @@ export default function HealthRecordsManager() {
   }).filter(r => r.camper);
 
   const filteredRecords = enrichedRecords.filter(record => {
-    if (!searchQuery) return true;
-    const query = searchQuery.toLowerCase();
-    return (
-      record.camper?.first_name?.toLowerCase().includes(query) ||
-      record.camper?.last_name?.toLowerCase().includes(query)
-    );
+    // Search query filter
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      const matchesSearch = 
+        record.camper?.first_name?.toLowerCase().includes(query) ||
+        record.camper?.last_name?.toLowerCase().includes(query);
+      if (!matchesSearch) return false;
+    }
+
+    // Get camper's registrations
+    const camperRegs = registrations.filter(r => r.camper_ids?.includes(record.camper_id));
+    if (camperRegs.length === 0) return !selectedLocation && !selectedProgram && !selectedSession && !selectedActivity;
+
+    // Location filter
+    if (selectedLocation) {
+      const matchesLocation = camperRegs.some(reg => {
+        const session = sessions.find(s => s.id === reg.session_id);
+        if (!session) return false;
+        const program = programs.find(p => p.id === session.program_id);
+        return program?.location_id === selectedLocation;
+      });
+      if (!matchesLocation) return false;
+    }
+
+    // Program filter
+    if (selectedProgram) {
+      const matchesProgram = camperRegs.some(reg => {
+        const session = sessions.find(s => s.id === reg.session_id);
+        return session?.program_id === selectedProgram;
+      });
+      if (!matchesProgram) return false;
+    }
+
+    // Session filter (Week)
+    if (selectedSession) {
+      const matchesSession = camperRegs.some(reg => reg.session_id === selectedSession);
+      if (!matchesSession) return false;
+    }
+
+    // Activity filter
+    if (selectedActivity) {
+      const matchesActivity = activitySelections.some(
+        sel => sel.camper_id === record.camper_id && sel.activity_id === selectedActivity
+      );
+      if (!matchesActivity) return false;
+    }
+
+    return true;
   });
 
   const viewDetails = (record) => {
@@ -135,10 +211,79 @@ export default function HealthRecordsManager() {
     r.allergies?.medication?.length > 0
   );
 
+  const filteredPrograms = programs.filter(p => !selectedLocation || p.location_id === selectedLocation);
+  const filteredSessions = sessions.filter(s => !selectedProgram || s.program_id === selectedProgram);
+  const filteredActivities = activities.filter(a => !selectedSession || a.session_id === selectedSession);
+
+  const exportToCSV = (records) => {
+    if (records.length === 0) {
+      toast.error('No records to export');
+      return;
+    }
+
+    const headers = [
+      'Camper First Name',
+      'Camper Last Name',
+      'Parent Email',
+      'Form Completed',
+      'Medical Conditions',
+      'Food Allergies',
+      'Environmental Allergies',
+      'Medication Allergies',
+      'Medications',
+      'Dietary Restrictions',
+      'Special Needs',
+      'Immunizations Current',
+      'Emergency Contacts'
+    ];
+
+    const rows = records.map(record => [
+      record.camper?.first_name || '',
+      record.camper?.last_name || '',
+      record.parent_email || '',
+      record.form_completed ? 'Yes' : 'No',
+      record.medical_conditions?.join('; ') || '',
+      record.allergies?.food?.join('; ') || '',
+      record.allergies?.environmental?.join('; ') || '',
+      record.allergies?.medication?.join('; ') || '',
+      record.medications?.map(m => `${m.name} (${m.dosage})`).join('; ') || '',
+      record.dietary_restrictions?.join('; ') || '',
+      record.special_needs || '',
+      record.immunizations_current ? 'Yes' : 'No',
+      record.emergency_contacts?.map(c => `${c.name} (${c.phone})`).join('; ') || ''
+    ]);
+
+    const csvContent = [
+      headers.join(','),
+      ...rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `health-records-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+    toast.success('CSV exported successfully');
+  };
+
+  const exportSingleRecord = (record) => {
+    exportToCSV([record]);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900">Health Records</h1>
+        <Button 
+          onClick={() => exportToCSV(filteredRecords)}
+          className="bg-green-600 hover:bg-green-700"
+          disabled={filteredRecords.length === 0}
+        >
+          <Download className="w-4 h-4 mr-2" />
+          Export All to CSV
+        </Button>
       </div>
 
       {/* Stats */}
@@ -171,17 +316,68 @@ export default function HealthRecordsManager() {
         </Card>
       </div>
 
-      {/* Search */}
+      {/* Filters */}
       <Card>
         <CardContent className="p-4">
-          <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <Input
-              placeholder="Search by camper name..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
-            />
+          <div className="space-y-4">
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Input
+                placeholder="Search by camper name..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+            <div className="grid grid-cols-4 gap-3">
+              <Select value={selectedLocation} onValueChange={setSelectedLocation}>
+                <SelectTrigger>
+                  <SelectValue placeholder="All Locations" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={null}>All Locations</SelectItem>
+                  {locations.map(loc => (
+                    <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select value={selectedProgram} onValueChange={setSelectedProgram}>
+                <SelectTrigger>
+                  <SelectValue placeholder="All Programs" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={null}>All Programs</SelectItem>
+                  {filteredPrograms.map(prog => (
+                    <SelectItem key={prog.id} value={prog.id}>{prog.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select value={selectedSession} onValueChange={setSelectedSession}>
+                <SelectTrigger>
+                  <SelectValue placeholder="All Weeks" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={null}>All Weeks</SelectItem>
+                  {filteredSessions.map(sess => (
+                    <SelectItem key={sess.id} value={sess.id}>{sess.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select value={selectedActivity} onValueChange={setSelectedActivity}>
+                <SelectTrigger>
+                  <SelectValue placeholder="All Activities" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={null}>All Activities</SelectItem>
+                  {filteredActivities.map(act => (
+                    <SelectItem key={act.id} value={act.id}>{act.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -239,6 +435,17 @@ export default function HealthRecordsManager() {
                   </div>
                 </div>
                 <div className="flex gap-2">
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={(e) => { 
+                      e.stopPropagation(); 
+                      exportSingleRecord(record); 
+                    }}
+                    className="text-gray-600 hover:text-gray-900"
+                  >
+                    <FileDown className="w-4 h-4" />
+                  </Button>
                   <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); viewDetails(record); }}>
                     View Details
                   </Button>
@@ -494,7 +701,7 @@ export default function HealthRecordsManager() {
             <Button
               onClick={handleSendEmail}
               disabled={!emailForm.subject || !emailForm.body || sendEmailMutation.isPending}
-              className="bg-blue-600 hover:bg-blue-700"
+              className="bg-green-600 hover:bg-green-700"
             >
               {sendEmailMutation.isPending ? 'Sending...' : 'Send Reminder'}
             </Button>
