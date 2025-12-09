@@ -23,11 +23,15 @@ import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { 
   Users, Calendar, DollarSign, TrendingUp, 
-  AlertTriangle, CheckCircle2, Clock, Settings, Building2
+  AlertTriangle, CheckCircle2, Clock, Settings, Building2, Palette
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import OnboardingWizard from '@/components/onboarding/OnboardingWizard';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 function DashboardOverview() {
   const { data: campers = [] } = useQuery({
@@ -178,9 +182,155 @@ function DashboardOverview() {
 }
 
 function SettingsPanel() {
+  const queryClient = useQueryClient();
+  const [primaryColor, setPrimaryColor] = React.useState('#10b981');
+  const [secondaryColor, setSecondaryColor] = React.useState('#1e3a5f');
+  const [accentColor, setAccentColor] = React.useState('#f97316');
+
+  const { data: organizations = [] } = useQuery({
+    queryKey: ['organizations'],
+    queryFn: () => base44.entities.Organization.list()
+  });
+
+  const currentOrg = organizations[0];
+
+  React.useEffect(() => {
+    if (currentOrg) {
+      setPrimaryColor(currentOrg.primary_color || '#10b981');
+      setSecondaryColor(currentOrg.secondary_color || '#1e3a5f');
+      setAccentColor(currentOrg.accent_color || '#f97316');
+    }
+  }, [currentOrg]);
+
+  const updateColorsMutation = useMutation({
+    mutationFn: (colors) => base44.entities.Organization.update(currentOrg.id, colors),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['organizations'] });
+      toast.success('Brand colors updated successfully');
+    }
+  });
+
+  const handleSaveColors = () => {
+    updateColorsMutation.mutate({
+      primary_color: primaryColor,
+      secondary_color: secondaryColor,
+      accent_color: accentColor
+    });
+  };
+
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-gray-900">Settings</h1>
+
+      <Card className="border-0 shadow-md">
+        <CardHeader>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <Palette className="w-5 h-5" />
+            Registration Page Branding
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <p className="text-sm text-gray-500">
+            Customize the colors on your registration page to match your brand
+          </p>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Primary Color</Label>
+              <div className="flex gap-3 items-center">
+                <Input
+                  type="color"
+                  value={primaryColor}
+                  onChange={(e) => setPrimaryColor(e.target.value)}
+                  className="w-20 h-12 cursor-pointer"
+                />
+                <Input
+                  type="text"
+                  value={primaryColor}
+                  onChange={(e) => setPrimaryColor(e.target.value)}
+                  placeholder="#10b981"
+                  className="flex-1"
+                />
+              </div>
+              <p className="text-xs text-gray-400">Main buttons & progress bar</p>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Secondary Color</Label>
+              <div className="flex gap-3 items-center">
+                <Input
+                  type="color"
+                  value={secondaryColor}
+                  onChange={(e) => setSecondaryColor(e.target.value)}
+                  className="w-20 h-12 cursor-pointer"
+                />
+                <Input
+                  type="text"
+                  value={secondaryColor}
+                  onChange={(e) => setSecondaryColor(e.target.value)}
+                  placeholder="#1e3a5f"
+                  className="flex-1"
+                />
+              </div>
+              <p className="text-xs text-gray-400">Current step indicator</p>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Accent Color</Label>
+              <div className="flex gap-3 items-center">
+                <Input
+                  type="color"
+                  value={accentColor}
+                  onChange={(e) => setAccentColor(e.target.value)}
+                  className="w-20 h-12 cursor-pointer"
+                />
+                <Input
+                  type="text"
+                  value={accentColor}
+                  onChange={(e) => setAccentColor(e.target.value)}
+                  placeholder="#f97316"
+                  className="flex-1"
+                />
+              </div>
+              <p className="text-xs text-gray-400">Links & highlights</p>
+            </div>
+          </div>
+
+          {/* Preview */}
+          <div className="p-6 bg-gray-50 rounded-lg border">
+            <p className="text-sm font-medium text-gray-700 mb-3">Preview</p>
+            <div className="flex gap-3">
+              <button
+                style={{ backgroundColor: primaryColor }}
+                className="px-6 py-2 rounded-lg text-white font-medium"
+              >
+                Primary Button
+              </button>
+              <button
+                style={{ backgroundColor: secondaryColor }}
+                className="px-6 py-2 rounded-lg text-white font-medium"
+              >
+                Secondary
+              </button>
+              <button
+                style={{ color: accentColor }}
+                className="px-6 py-2 font-medium"
+              >
+                Accent Link
+              </button>
+            </div>
+          </div>
+
+          <Button 
+            onClick={handleSaveColors}
+            disabled={updateColorsMutation.isPending}
+            style={{ backgroundColor: primaryColor }}
+            className="text-white hover:opacity-90"
+          >
+            {updateColorsMutation.isPending ? 'Saving...' : 'Save Brand Colors'}
+          </Button>
+        </CardContent>
+      </Card>
       
       <Card className="border-0 shadow-md">
         <CardHeader>
