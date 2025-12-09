@@ -338,6 +338,69 @@ export default function HealthRecordsManager() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Email Dialog */}
+      <Dialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Send Medical Form Reminder</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div>
+              <Label className="text-sm font-medium">To:</Label>
+              <p className="text-sm text-gray-600 mt-1">{selectedParent?.email}</p>
+              <p className="text-xs text-gray-500">Camper: {selectedParent?.camperName}</p>
+            </div>
+            <div className="space-y-2">
+              <Label>Use Template (Optional)</Label>
+              <Select value={selectedTemplate} onValueChange={handleTemplateSelect}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a template..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={null}>None - Start from scratch</SelectItem>
+                  {emailTemplates
+                    .filter(t => t.category === 'medical')
+                    .map(template => (
+                      <SelectItem key={template.id} value={template.id}>
+                        {template.name}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Subject *</Label>
+              <Input
+                placeholder="Email subject"
+                value={emailForm.subject}
+                onChange={(e) => setEmailForm({ ...emailForm, subject: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Message *</Label>
+              <Textarea
+                placeholder="Email message..."
+                value={emailForm.body}
+                onChange={(e) => setEmailForm({ ...emailForm, body: e.target.value })}
+                className="h-48"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEmailDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSendEmail}
+              disabled={!emailForm.subject || !emailForm.body || sendEmailMutation.isPending}
+              className="bg-blue-600 hover:bg-blue-700"
+            >
+              {sendEmailMutation.isPending ? 'Sending...' : 'Send Reminder'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

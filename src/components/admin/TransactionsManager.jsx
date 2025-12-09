@@ -12,6 +12,11 @@ import {
 import { AlertTriangle, CreditCard, DollarSign, Mail, Eye, Filter, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { useMutation } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { format, parseISO, addMonths, isBefore } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
@@ -23,6 +28,10 @@ export default function TransactionsManager() {
   const [minAmount, setMinAmount] = useState('');
   const [maxAmount, setMaxAmount] = useState('');
   const [selectedLocation, setSelectedLocation] = useState('');
+  const [emailDialogOpen, setEmailDialogOpen] = useState(false);
+  const [selectedClient, setSelectedClient] = useState(null);
+  const [emailForm, setEmailForm] = useState({ subject: '', body: '' });
+  const [selectedTemplate, setSelectedTemplate] = useState('');
 
   const { data: orders = [] } = useQuery({
     queryKey: ['transactions-orders'],
@@ -63,6 +72,13 @@ export default function TransactionsManager() {
     queryKey: ['transactions-programs'],
     queryFn: () => base44.entities.Program.list()
   });
+
+  const { data: emailTemplates = [] } = useQuery({
+    queryKey: ['email-templates'],
+    queryFn: () => base44.entities.EmailTemplate.list()
+  });
+
+  const queryClient = useQueryClient();
 
   // Helper to get location for an order
   const getOrderLocation = (order) => {
@@ -144,6 +160,78 @@ export default function TransactionsManager() {
   const getCamperName = (camperId) => {
     const camper = campers.find(c => c.id === camperId);
     return camper ? `${camper.first_name} ${camper.last_name}` : 'Unknown';
+  };
+
+  const sendEmailMutation = useMutation({
+    mutationFn: async ({ email, subject, body }) => {
+      await base44.integrations.Core.SendEmail({
+        to: email,
+        subject,
+        body
+      });
+    },
+    onSuccess: () => {
+      toast.success('Email sent successfully');
+      setEmailDialogOpen(false);
+      setEmailForm({ subject: '', body: '' });
+      setSelectedClient(null);
+      setSelectedTemplate('');
+    },
+    onError: (error) => {
+      toast.error('Failed to send email');
+      console.error(error);
+    }
+  });
+
+  const handleTemplateSelect = (templateId) => {
+    setSelectedTemplate(templateId);
+    if (templateId) {
+      const template = emailTemplates.find(t => t.id === templateId);
+      if (template && selectedClient) {
+        // Replace placeholders
+        let subject = template.subject;
+        let body = template.body;
+        
+        subject = subject.replace(/\{\{parent_email\}\}/g, selectedClient.email);
+        subject = subject.replace(/\{\{amount\}\}/g, selectedClient.amount?.toFixed(2) || '0.00');
+        
+        body = body.replace(/\{\{parent_email\}\}/g, selectedClient.email);
+        body = body.replace(/\{\{amount\}\}/g, `$${selectedClient.amount?.toFixed(2) || '0.00'}`);
+        body = body.replace(/\{\{camp_name\}\}/g, 'Camp');
+        
+        setEmailForm({ subject, body });
+      }
+    }
+  };
+
+  const handleSendEmail = () => {
+    if (selectedClient) {
+      sendEmailMutation.mutate({
+        email: selectedClient.email,
+        subject: emailForm.subject,
+        body: emailForm.body
+      });
+    }
+  };
+
+  const openEmailDialog = (email, amount = 0, type = 'general') => {
+    setSelectedClient({ email, amount, type });
+    
+    // Auto-select appropriate template based on type
+    const categoryTemplates = emailTemplates.filter(t => 
+      (type === 'payment' && t.category === 'payment') ||
+      (type === 'card_expiring' && t.category === 'payment')
+    );
+    
+    if (categoryTemplates.length > 0) {
+      handleTemplateSelect(categoryTemplates[0].id);
+      setSelectedTemplate(categoryTemplates[0].id);
+    } else {
+      setEmailForm({ subject: '', body: '' });
+      setSelectedTemplate('');
+    }
+    
+    setEmailDialogOpen(true);
   };
 
   return (
@@ -356,7 +444,11 @@ export default function TransactionsManager() {
                                 View
                               </Button>
                             </Link>
-                            <Button variant="ghost" size="sm">
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              onClick={() => openEmailDialog(payment.parent_email, payment.amount, 'payment')}
+                            >
                               <Mail className="w-4 h-4 mr-1" />
                               Contact
                             </Button>
@@ -415,7 +507,11 @@ export default function TransactionsManager() {
                             </Badge>
                           </TableCell>
                           <TableCell>
-                            <Button variant="ghost" size="sm">
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              onClick={() => openEmailDialog(card.parent_email, 0, 'card_expiring')}
+                            >
                               <Mail className="w-4 h-4 mr-1" />
                               Notify
                             </Button>
@@ -485,7 +581,11 @@ export default function TransactionsManager() {
                                   View
                                 </Button>
                               </Link>
-                              <Button variant="ghost" size="sm">
+                              <Button 
+                                variant="ghost" 
+                                size="sm"
+                                onClick={() => openEmailDialog(order.parent_email, outstanding, 'payment')}
+                              >
                                 <Mail className="w-4 h-4 mr-1" />
                                 Contact
                               </Button>
@@ -507,6 +607,68 @@ export default function TransactionsManager() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Email Dialog */}
+      <Dialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Send Email</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div>
+              <Label className="text-sm font-medium">To:</Label>
+              <p className="text-sm text-gray-600 mt-1">{selectedClient?.email}</p>
+            </div>
+            <div className="space-y-2">
+              <Label>Use Template (Optional)</Label>
+              <Select value={selectedTemplate} onValueChange={handleTemplateSelect}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a template..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={null}>None - Start from scratch</SelectItem>
+                  {emailTemplates
+                    .filter(t => t.category === 'payment')
+                    .map(template => (
+                      <SelectItem key={template.id} value={template.id}>
+                        {template.name}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Subject *</Label>
+              <Input
+                placeholder="Email subject"
+                value={emailForm.subject}
+                onChange={(e) => setEmailForm({ ...emailForm, subject: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Message *</Label>
+              <Textarea
+                placeholder="Email message..."
+                value={emailForm.body}
+                onChange={(e) => setEmailForm({ ...emailForm, body: e.target.value })}
+                className="h-48"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEmailDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSendEmail}
+              disabled={!emailForm.subject || !emailForm.body || sendEmailMutation.isPending}
+              className="bg-blue-600 hover:bg-blue-700"
+            >
+              {sendEmailMutation.isPending ? 'Sending...' : 'Send Email'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
