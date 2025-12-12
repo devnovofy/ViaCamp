@@ -20,7 +20,7 @@ import AppsManager from '@/components/admin/AppsManager';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { 
   Users, Calendar, DollarSign, TrendingUp, 
   AlertTriangle, CheckCircle2, Clock, Settings, Building2, Palette
