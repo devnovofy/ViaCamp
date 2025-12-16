@@ -152,10 +152,18 @@ export default function PaymentsManager() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Payment Configuration</h1>
-          <p className="text-sm text-gray-500 mt-1">Manage how payments are processed for your camp</p>
+          <h1 className="text-2xl font-bold text-gray-900">Payment Management</h1>
+          <p className="text-sm text-gray-500 mt-1">Manage payment settings and reminders</p>
         </div>
       </div>
+
+      <Tabs defaultValue="settings" className="space-y-6">
+        <TabsList>
+          <TabsTrigger value="settings">Payment Settings</TabsTrigger>
+          <TabsTrigger value="reminders">Payment Reminders</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="settings" className="space-y-6">
 
       {/* Payment Methods */}
       <Card className="border-0 shadow-md">
@@ -498,12 +506,12 @@ export default function PaymentsManager() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-        </TabsContent>
+      </TabsContent>
 
-        <TabsContent value="reminders">
-          <PaymentRemindersManager />
-        </TabsContent>
-      </Tabs>
+      <TabsContent value="reminders">
+        <PaymentRemindersManager />
+      </TabsContent>
+    </Tabs>
     </div>
   );
 }
