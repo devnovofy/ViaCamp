@@ -10,26 +10,13 @@ import {
 } from 'lucide-react';
 import { format, startOfMonth, endOfMonth, parseISO, isWithinInterval } from 'date-fns';
 
-export default function DashboardWidget({ widget, onRemove, onConfigure }) {
+export default function DashboardWidget({ widget, onRemove, onConfigure, sharedData = {} }) {
   const config = widget.configuration || {};
-
-  const { data: campers = [] } = useQuery({
-    queryKey: ['widget-campers'],
-    queryFn: () => base44.entities.Camper.list(),
-    enabled: ['total-campers', 'pending-medical', 'camper-age-breakdown'].includes(widget.type)
-  });
-
-  const { data: orders = [] } = useQuery({
-    queryKey: ['widget-orders'],
-    queryFn: () => base44.entities.Order.list(),
-    enabled: ['revenue-month', 'revenue-breakdown'].includes(widget.type)
-  });
-
-  const { data: registrations = [] } = useQuery({
-    queryKey: ['widget-registrations'],
-    queryFn: () => base44.entities.Registration.list(),
-    enabled: ['recent-registrations', 'registration-status'].includes(widget.type)
-  });
+  
+  // Use shared data passed from parent to avoid redundant API calls
+  const campers = sharedData.campers || [];
+  const orders = sharedData.orders || [];
+  const registrations = sharedData.registrations || [];
 
   const getFilteredOrders = () => {
     if (config.dateRange) {

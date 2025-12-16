@@ -192,6 +192,7 @@ function DashboardOverview() {
             widget={widget}
             onRemove={removeWidget}
             onConfigure={handleConfigureWidget}
+            sharedData={{ campers, orders, registrations }}
           />
         ))}
       </div>
