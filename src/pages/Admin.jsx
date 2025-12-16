@@ -210,6 +210,12 @@ function DashboardOverview() {
           </CardContent>
         </Card>
       </div>
+
+      <WidgetLibrary
+        open={showWidgetLibrary}
+        onClose={() => setShowWidgetLibrary(false)}
+        onAddWidget={addWidget}
+      />
     </div>
   );
 }
