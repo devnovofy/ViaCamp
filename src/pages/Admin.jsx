@@ -173,7 +173,7 @@ function DashboardOverview() {
             <CardTitle className="text-lg">Recent Registrations</CardTitle>
           </CardHeader>
           <CardContent>
-            {registrations.slice(0, 5).map(reg => (
+            {filteredRegistrations.slice(0, 5).map(reg => (
               <div key={reg.id} className="flex items-center justify-between py-3 border-b last:border-0">
                 <div>
                   <p className="font-medium">Registration #{reg.id.slice(-6)}</p>
