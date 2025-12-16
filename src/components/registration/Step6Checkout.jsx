@@ -201,6 +201,53 @@ export default function Step6Checkout() {
         });
       }
 
+      // Send automated welcome email
+      try {
+        const templates = await base44.entities.EmailTemplate.filter({ 
+          category: 'registration', 
+          is_active: true 
+        });
+        
+        if (templates.length > 0) {
+          const welcomeTemplate = templates[0];
+          
+          // Replace placeholders in subject and body
+          let subject = welcomeTemplate.subject;
+          let body = welcomeTemplate.body;
+          
+          const organizations = await base44.entities.Organization.list();
+          const org = organizations[0];
+          
+          const camperNames = registrationData.campers.map(c => `${c.firstName} ${c.lastName}`).join(', ');
+          const sessionCount = Object.values(registrationData.selectedSessions).flat().length;
+          
+          // Replace common placeholders
+          const replacements = {
+            '{{parent_email}}': registrationData.parentEmail,
+            '{{parent_name}}': `${registrationData.parentFirstName} ${registrationData.parentLastName}`,
+            '{{camper_names}}': camperNames,
+            '{{camp_name}}': org?.name || 'Camp',
+            '{{total_amount}}': `$${finalTotal.toFixed(2)}`,
+            '{{session_count}}': sessionCount.toString(),
+            '{{registration_date}}': new Date().toLocaleDateString()
+          };
+          
+          Object.entries(replacements).forEach(([placeholder, value]) => {
+            subject = subject.replace(new RegExp(placeholder, 'g'), value);
+            body = body.replace(new RegExp(placeholder, 'g'), value);
+          });
+          
+          await base44.integrations.Core.SendEmail({
+            to: registrationData.parentEmail,
+            subject,
+            body
+          });
+        }
+      } catch (emailError) {
+        console.error('Failed to send welcome email:', emailError);
+        // Don't fail registration if email fails
+      }
+
       setCompleted(true);
     } catch (error) {
       console.error('Registration failed:', error);
