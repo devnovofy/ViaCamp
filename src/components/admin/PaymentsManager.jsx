@@ -506,12 +506,12 @@ export default function PaymentsManager() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      </TabsContent>
+        </TabsContent>
 
-      <TabsContent value="reminders">
-        <PaymentRemindersManager />
-      </TabsContent>
-    </Tabs>
+        <TabsContent value="reminders">
+          <PaymentRemindersManager />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
