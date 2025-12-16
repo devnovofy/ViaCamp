@@ -18,6 +18,7 @@ const navItems = [
   { id: 'communities', label: 'Communities', icon: MessageSquare },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'reports', label: 'Reports', icon: FileText },
+  { id: 'advanced-reports', label: 'Advanced Reports', icon: BarChart3 },
   { id: 'checkin', label: 'Daily Check-In', icon: ClipboardCheck },
   { id: 'payments', label: 'Payments', icon: Calculator },
   { id: 'policies', label: 'Policies & Terms', icon: FileText },
