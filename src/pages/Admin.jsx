@@ -28,177 +28,89 @@ import {
   Users, Calendar, DollarSign, TrendingUp, 
   AlertTriangle, CheckCircle2, Clock, Settings, Building2, Palette, Plus
 } from 'lucide-react';
-import WidgetLibrary from '@/components/dashboard/WidgetLibrary';
-import DashboardWidget from '@/components/dashboard/DashboardWidget';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import OnboardingWizard from '@/components/onboarding/OnboardingWizard';
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { format, startOfMonth, endOfMonth } from 'date-fns';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 function DashboardOverview() {
-  const queryClient = useQueryClient();
-  const [widgets, setWidgets] = React.useState([]);
-  const [showWidgetLibrary, setShowWidgetLibrary] = React.useState(false);
-  const [configureWidget, setConfigureWidget] = React.useState(null);
-  const [widgetConfig, setWidgetConfig] = React.useState({});
+  const [locationFilter, setLocationFilter] = React.useState('all');
 
-  const { data: currentUser } = useQuery({
-    queryKey: ['current-user-admin'],
-    queryFn: () => base44.auth.me()
+  const { data: locations = [] } = useQuery({
+    queryKey: ['locations'],
+    queryFn: () => base44.entities.CampLocation.list()
   });
 
-  const { data: savedWidgets = [] } = useQuery({
-    queryKey: ['dashboard-widgets', currentUser?.email],
-    queryFn: () => base44.entities.DashboardWidgetConfig.filter({ user_email: currentUser?.email }),
-    enabled: !!currentUser
-  });
-
-  React.useEffect(() => {
-    if (savedWidgets.length > 0) {
-      setWidgets(savedWidgets.map(w => ({
-        id: w.widget_id,
-        type: w.widget_type,
-        title: w.title,
-        size: w.size,
-        configuration: w.configuration || {}
-      })));
-    } else if (currentUser) {
-      // Set default widgets if none exist
-      const defaultWidgets = [
-        { id: '1', type: 'total-campers', title: 'Total Campers', size: 'small', configuration: {} },
-        { id: '2', type: 'revenue-month', title: 'Revenue This Month', size: 'small', configuration: {} },
-        { id: '3', type: 'pending-medical', title: 'Pending Medical', size: 'small', configuration: {} },
-        { id: '4', type: 'recent-registrations', title: 'Recent Registrations', size: 'medium', configuration: {} },
-      ];
-      setWidgets(defaultWidgets);
-      // Save defaults
-      defaultWidgets.forEach((w, idx) => {
-        base44.entities.DashboardWidgetConfig.create({
-          user_email: currentUser.email,
-          widget_id: w.id,
-          widget_type: w.type,
-          title: w.title,
-          size: w.size,
-          configuration: w.configuration,
-          position: idx
-        });
-      });
-    }
-  }, [savedWidgets, currentUser]);
-
-  const saveWidgetMutation = useMutation({
-    mutationFn: (widgetData) => base44.entities.DashboardWidgetConfig.create(widgetData),
-    onSuccess: () => {
-      queryClient.invalidateQueries(['dashboard-widgets']);
-      toast.success('Widget added');
-    }
-  });
-
-  const deleteWidgetMutation = useMutation({
-    mutationFn: (widgetId) => {
-      const widget = savedWidgets.find(w => w.widget_id === widgetId);
-      if (widget) {
-        return base44.entities.DashboardWidgetConfig.delete(widget.id);
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries(['dashboard-widgets']);
-      toast.success('Widget removed');
-    }
-  });
-
-  const updateWidgetMutation = useMutation({
-    mutationFn: ({ widgetId, configuration }) => {
-      const widget = savedWidgets.find(w => w.widget_id === widgetId);
-      if (widget) {
-        return base44.entities.DashboardWidgetConfig.update(widget.id, { configuration });
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries(['dashboard-widgets']);
-      toast.success('Widget updated');
-    }
-  });
-
-  const { data: campers = [] } = useQuery({
+  const { data: allCampers = [] } = useQuery({
     queryKey: ['overview-campers'],
     queryFn: () => base44.entities.Camper.list()
   });
 
-  const { data: orders = [] } = useQuery({
+  const { data: allOrders = [] } = useQuery({
     queryKey: ['overview-orders'],
     queryFn: () => base44.entities.Order.list()
   });
 
-  const { data: registrations = [] } = useQuery({
+  const { data: allRegistrations = [] } = useQuery({
     queryKey: ['overview-registrations'],
     queryFn: () => base44.entities.Registration.list()
   });
 
+  const { data: sessions = [] } = useQuery({
+    queryKey: ['overview-sessions'],
+    queryFn: () => base44.entities.CampSession.list()
+  });
+
+  const { data: programs = [] } = useQuery({
+    queryKey: ['overview-programs'],
+    queryFn: () => base44.entities.Program.list()
+  });
+
+  // Filter data by location
+  const getFilteredRegistrations = () => {
+    if (locationFilter === 'all') return allRegistrations;
+    return allRegistrations.filter(reg => {
+      const session = sessions.find(s => s.id === reg.session_id);
+      const program = programs.find(p => p.id === session?.program_id);
+      return program?.location_id === locationFilter;
+    });
+  };
+
+  const filteredRegistrations = getFilteredRegistrations();
+  const filteredCamperIds = new Set(filteredRegistrations.map(r => r.camper_id));
+  const campers = locationFilter === 'all' ? allCampers : allCampers.filter(c => filteredCamperIds.has(c.id));
+  const filteredParentEmails = new Set(filteredRegistrations.map(r => r.parent_email));
+  const orders = locationFilter === 'all' ? allOrders : allOrders.filter(o => filteredParentEmails.has(o.parent_email));
+
   const totalRevenue = orders.reduce((sum, o) => sum + (o.total || 0), 0);
   const pendingMedical = campers.filter(c => !c.medical_form_complete).length;
-  const confirmedRegs = registrations.filter(r => r.status === 'confirmed').length;
-
-  const removeWidget = (widgetId) => {
-    deleteWidgetMutation.mutate(widgetId);
-  };
-
-  const addWidget = (widgetDef) => {
-    const newWidget = {
-      user_email: currentUser?.email,
-      widget_id: Date.now().toString(),
-      widget_type: widgetDef.id,
-      title: widgetDef.title,
-      size: widgetDef.size,
-      configuration: {},
-      position: widgets.length
-    };
-    saveWidgetMutation.mutate(newWidget);
-    setShowWidgetLibrary(false);
-  };
-
-  const handleConfigureWidget = (widget) => {
-    setConfigureWidget(widget);
-    setWidgetConfig(widget.configuration || {});
-  };
-
-  const saveWidgetConfiguration = () => {
-    updateWidgetMutation.mutate({
-      widgetId: configureWidget.id,
-      configuration: widgetConfig
-    });
-    setConfigureWidget(null);
-  };
+  const confirmedRegs = filteredRegistrations.filter(r => r.status === 'confirmed').length;
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900">Dashboard Overview</h1>
-        <Button onClick={() => setShowWidgetLibrary(true)} variant="outline">
-          <Plus className="w-4 h-4 mr-2" />
-          Add Widget
-        </Button>
+        <div className="flex items-center gap-3">
+          <Label className="text-sm text-gray-600">Filter by Location:</Label>
+          <Select value={locationFilter} onValueChange={setLocationFilter}>
+            <SelectTrigger className="w-48">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Locations</SelectItem>
+              {locations.map(loc => (
+                <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
       
-      {/* Widgets Grid */}
+      {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {widgets.map(widget => (
-          <DashboardWidget
-            key={widget.id}
-            widget={widget}
-            onRemove={removeWidget}
-            onConfigure={handleConfigureWidget}
-            sharedData={{ campers, orders, registrations }}
-          />
-        ))}
-      </div>
-
-      {/* Legacy Stats Grid - Keep for now */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" style={{ display: 'none' }}>
         <Card className="border-0 shadow-md bg-gradient-to-br from-green-600 to-emerald-600 text-white">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
@@ -276,7 +188,7 @@ function DashboardOverview() {
                 </span>
               </div>
             ))}
-            {registrations.length === 0 && (
+            {filteredRegistrations.length === 0 && (
               <p className="text-gray-500 text-center py-4">No registrations yet</p>
             )}
           </CardContent>
@@ -317,97 +229,6 @@ function DashboardOverview() {
           </CardContent>
         </Card>
       </div>
-
-      <WidgetLibrary
-        open={showWidgetLibrary}
-        onClose={() => setShowWidgetLibrary(false)}
-        onAddWidget={addWidget}
-      />
-
-      {/* Widget Configuration Dialog */}
-      <Dialog open={!!configureWidget} onOpenChange={() => setConfigureWidget(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Configure {configureWidget?.title}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            {configureWidget?.type === 'revenue-month' && (
-              <>
-                <div>
-                  <Label>Date Range</Label>
-                  <div className="grid grid-cols-2 gap-3 mt-2">
-                    <div>
-                      <Label className="text-xs text-gray-500">Start Date</Label>
-                      <Input
-                        type="date"
-                        value={widgetConfig.dateRange?.start || format(startOfMonth(new Date()), 'yyyy-MM-dd')}
-                        onChange={(e) => setWidgetConfig({
-                          ...widgetConfig,
-                          dateRange: { ...widgetConfig.dateRange, start: e.target.value }
-                        })}
-                      />
-                    </div>
-                    <div>
-                      <Label className="text-xs text-gray-500">End Date</Label>
-                      <Input
-                        type="date"
-                        value={widgetConfig.dateRange?.end || format(endOfMonth(new Date()), 'yyyy-MM-dd')}
-                        onChange={(e) => setWidgetConfig({
-                          ...widgetConfig,
-                          dateRange: { ...widgetConfig.dateRange, end: e.target.value }
-                        })}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
-
-            {configureWidget?.type === 'pending-medical' && (
-              <>
-                <div>
-                  <Label>Filter Type</Label>
-                  <Select
-                    value={widgetConfig.medicalFilter || 'all'}
-                    onValueChange={(value) => setWidgetConfig({ ...widgetConfig, medicalFilter: value })}
-                  >
-                    <SelectTrigger className="mt-2">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Pending Forms</SelectItem>
-                      <SelectItem value="allergies">Only Campers with Allergies</SelectItem>
-                      <SelectItem value="medications">Only Campers with Medications</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </>
-            )}
-
-            {configureWidget?.type === 'recent-registrations' && (
-              <>
-                <div>
-                  <Label>Display Count</Label>
-                  <Input
-                    type="number"
-                    min="3"
-                    max="20"
-                    value={widgetConfig.displayCount || 5}
-                    onChange={(e) => setWidgetConfig({ ...widgetConfig, displayCount: parseInt(e.target.value) })}
-                    className="mt-2"
-                  />
-                </div>
-              </>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfigureWidget(null)}>Cancel</Button>
-            <Button onClick={saveWidgetConfiguration} disabled={updateWidgetMutation.isPending}>
-              Save Configuration
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
