@@ -15,6 +15,8 @@ import EmailTemplatesManager from '@/components/admin/EmailTemplatesManager';
 import PaymentsManager from '@/components/admin/PaymentsManager';
 import AdvancedReportsManager from '@/components/admin/AdvancedReportsManager';
 import BusinessProfileManager from '@/components/admin/BusinessProfileManager';
+import CommunicationCenter from '@/pages/CommunicationCenter';
+import CustomReportBuilder from '@/pages/CustomReportBuilder';
 import PoliciesManager from '@/components/admin/PoliciesManager';
 import TransactionsManager from '@/components/admin/TransactionsManager';
 import AppsManager from '@/components/admin/AppsManager';
@@ -24,8 +26,9 @@ import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { 
   Users, Calendar, DollarSign, TrendingUp, 
-  AlertTriangle, CheckCircle2, Clock, Settings, Building2, Palette
+  AlertTriangle, CheckCircle2, Clock, Settings, Building2, Palette, Plus
 } from 'lucide-react';
+import WidgetLibrary from '@/components/dashboard/WidgetLibrary';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import OnboardingWizard from '@/components/onboarding/OnboardingWizard';
@@ -34,6 +37,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 function DashboardOverview() {
+  const [widgets, setWidgets] = React.useState([
+    { id: '1', type: 'total-campers', title: 'Total Campers', size: 'small' },
+    { id: '2', type: 'revenue-month', title: 'Revenue This Month', size: 'small' },
+    { id: '3', type: 'pending-medical', title: 'Pending Medical', size: 'small' },
+    { id: '4', type: 'recent-registrations', title: 'Recent Registrations', size: 'medium' },
+  ]);
+  const [showWidgetLibrary, setShowWidgetLibrary] = React.useState(false);
+
   const { data: campers = [] } = useQuery({
     queryKey: ['overview-campers'],
     queryFn: () => base44.entities.Camper.list()
@@ -53,9 +64,31 @@ function DashboardOverview() {
   const pendingMedical = campers.filter(c => !c.medical_form_complete).length;
   const confirmedRegs = registrations.filter(r => r.status === 'confirmed').length;
 
+  const removeWidget = (widgetId) => {
+    setWidgets(widgets.filter(w => w.id !== widgetId));
+  };
+
+  const addWidget = (widgetDef) => {
+    const newWidget = {
+      id: Date.now().toString(),
+      type: widgetDef.id,
+      title: widgetDef.title,
+      size: widgetDef.size
+    };
+    setWidgets([...widgets, newWidget]);
+    setShowWidgetLibrary(false);
+    toast.success(`${widgetDef.title} added to dashboard`);
+  };
+
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900">Dashboard Overview</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold text-gray-900">Dashboard Overview</h1>
+        <Button onClick={() => setShowWidgetLibrary(true)} variant="outline">
+          <Plus className="w-4 h-4 mr-2" />
+          Add Widget
+        </Button>
+      </div>
       
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -419,11 +452,13 @@ export default function Admin() {
       case 'clients': return <ClientsManager />;
       case 'staff': return <StaffManager />;
       case 'health': return <HealthRecordsManager />;
+      case 'communications': return <CommunicationCenter />;
       case 'messages': return <MessagesManager />;
       case 'discounts': return <DiscountsManager />;
       case 'communities': return <CommunityManager />;
       case 'analytics': return <AnalyticsDashboard />;
       case 'reports': return <ReportsManager />;
+      case 'report-builder': return <CustomReportBuilder />;
       case 'checkin': return <DailyCheckIn />;
       case 'email-templates': return <EmailTemplatesManager />;
       case 'payments': return <PaymentsManager />;

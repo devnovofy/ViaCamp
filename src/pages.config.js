@@ -8,6 +8,8 @@ import SessionEnrollments from './pages/SessionEnrollments';
 import ClientDetails from './pages/ClientDetails';
 import NewCampRegistration from './pages/NewCampRegistration';
 import StaffPortal from './pages/StaffPortal';
+import CommunicationCenter from './pages/CommunicationCenter';
+import CustomReportBuilder from './pages/CustomReportBuilder';
 
 
 export const PAGES = {
@@ -21,6 +23,8 @@ export const PAGES = {
     "ClientDetails": ClientDetails,
     "NewCampRegistration": NewCampRegistration,
     "StaffPortal": StaffPortal,
+    "CommunicationCenter": CommunicationCenter,
+    "CustomReportBuilder": CustomReportBuilder,
 }
 
 export const pagesConfig = {
