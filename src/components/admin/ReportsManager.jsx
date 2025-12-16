@@ -14,9 +14,10 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
   FileText, Download, Users, TrendingUp, DollarSign,
-  Calendar, MapPin, Filter, BarChart3, PieChart
+  Calendar, MapPin, Filter, BarChart3, PieChart, Shield, AlertTriangle
 } from 'lucide-react';
-import { format, parseISO, startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
+import { format, parseISO, startOfMonth, endOfMonth, isWithinInterval, isAfter, isBefore, startOfDay } from 'date-fns';
+import AdvancedReportsManager from './AdvancedReportsManager';
 
 export default function ReportsManager() {
   const [activeTab, setActiveTab] = useState('demographics');
@@ -243,7 +244,7 @@ export default function ReportsManager() {
       </Card>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="demographics" className="flex items-center gap-2">
             <Users className="w-4 h-4" />
             Demographics
@@ -259,6 +260,10 @@ export default function ReportsManager() {
           <TabsTrigger value="staff" className="flex items-center gap-2">
             <Users className="w-4 h-4" />
             Staff Performance
+          </TabsTrigger>
+          <TabsTrigger value="advanced" className="flex items-center gap-2">
+            <BarChart3 className="w-4 h-4" />
+            Advanced Reports
           </TabsTrigger>
         </TabsList>
 
@@ -581,6 +586,11 @@ export default function ReportsManager() {
               )}
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* Advanced Reports */}
+        <TabsContent value="advanced">
+          <AdvancedReportsManager />
         </TabsContent>
       </Tabs>
     </div>

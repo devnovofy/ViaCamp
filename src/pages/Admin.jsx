@@ -424,7 +424,6 @@ export default function Admin() {
       case 'communities': return <CommunityManager />;
       case 'analytics': return <AnalyticsDashboard />;
       case 'reports': return <ReportsManager />;
-      case 'advanced-reports': return <AdvancedReportsManager />;
       case 'checkin': return <DailyCheckIn />;
       case 'email-templates': return <EmailTemplatesManager />;
       case 'payments': return <PaymentsManager />;
