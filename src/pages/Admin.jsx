@@ -13,7 +13,6 @@ import ReportsManager from '@/components/admin/ReportsManager';
 import HealthRecordsManager from '@/components/admin/HealthRecordsManager';
 import EmailTemplatesManager from '@/components/admin/EmailTemplatesManager';
 import PaymentsManager from '@/components/admin/PaymentsManager';
-import PaymentRemindersManager from '@/components/admin/PaymentRemindersManager';
 import BusinessProfileManager from '@/components/admin/BusinessProfileManager';
 import PoliciesManager from '@/components/admin/PoliciesManager';
 import TransactionsManager from '@/components/admin/TransactionsManager';
@@ -427,7 +426,6 @@ export default function Admin() {
       case 'checkin': return <DailyCheckIn />;
       case 'email-templates': return <EmailTemplatesManager />;
       case 'payments': return <PaymentsManager />;
-      case 'payment-reminders': return <PaymentRemindersManager />;
       case 'policies': return <PoliciesManager />;
       case 'transactions': return <TransactionsManager />;
       case 'business-profile': return <BusinessProfileManager />;
