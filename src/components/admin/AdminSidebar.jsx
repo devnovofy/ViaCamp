@@ -25,6 +25,7 @@ const navItems = [
   { id: 'policies', label: 'Policies & Terms', icon: FileText },
   { id: 'transactions', label: 'Transaction Center', icon: Calculator },
   { id: 'business-profile', label: 'Business Profile', icon: Building2 },
+  { id: 'billing', label: 'Billing & Subscription', icon: Calculator },
   { id: 'apps', label: 'Apps & Integrations', icon: Zap },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];

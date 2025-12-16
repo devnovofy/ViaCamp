@@ -20,6 +20,7 @@ import CustomReportBuilder from '@/pages/CustomReportBuilder';
 import PoliciesManager from '@/components/admin/PoliciesManager';
 import TransactionsManager from '@/components/admin/TransactionsManager';
 import AppsManager from '@/components/admin/AppsManager';
+import BillingManager from '@/components/admin/BillingManager';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
@@ -484,6 +485,7 @@ export default function Admin() {
       case 'policies': return <PoliciesManager />;
       case 'transactions': return <TransactionsManager />;
       case 'business-profile': return <BusinessProfileManager />;
+      case 'billing': return <BillingManager />;
       case 'apps': return <AppsManager />;
       case 'settings': return <SettingsPanel />;
       default: return <DashboardOverview />;
