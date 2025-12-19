@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { toArray, safeString } from '@/lib/utils';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -27,50 +28,60 @@ export default function HealthRecordsManager() {
   const [selectedSession, setSelectedSession] = useState('');
   const [selectedActivity, setSelectedActivity] = useState('');
 
-  const { data: campers = [] } = useQuery({
+  const { data: campersRaw = [] } = useQuery({
     queryKey: ['all-campers'],
     queryFn: () => base44.entities.Camper.list()
   });
 
-  const { data: healthRecords = [] } = useQuery({
+  const { data: healthRecordsRaw = [] } = useQuery({
     queryKey: ['health-records'],
     queryFn: () => base44.entities.HealthRecord.list()
   });
 
-  const { data: emailTemplates = [] } = useQuery({
+  const { data: emailTemplatesRaw = [] } = useQuery({
     queryKey: ['email-templates'],
     queryFn: () => base44.entities.EmailTemplate.list()
   });
 
-  const { data: locations = [] } = useQuery({
+  const { data: locationsRaw = [] } = useQuery({
     queryKey: ['locations'],
     queryFn: () => base44.entities.CampLocation.list()
   });
 
-  const { data: programs = [] } = useQuery({
+  const { data: programsRaw = [] } = useQuery({
     queryKey: ['programs'],
     queryFn: () => base44.entities.Program.list()
   });
 
-  const { data: sessions = [] } = useQuery({
+  const { data: sessionsRaw = [] } = useQuery({
     queryKey: ['sessions'],
     queryFn: () => base44.entities.CampSession.list()
   });
 
-  const { data: activities = [] } = useQuery({
+  const { data: activitiesRaw = [] } = useQuery({
     queryKey: ['session-activities'],
     queryFn: () => base44.entities.SessionActivity.list()
   });
 
-  const { data: registrations = [] } = useQuery({
+  const { data: registrationsRaw = [] } = useQuery({
     queryKey: ['registrations'],
     queryFn: () => base44.entities.Registration.list()
   });
 
-  const { data: activitySelections = [] } = useQuery({
+  const { data: activitySelectionsRaw = [] } = useQuery({
     queryKey: ['activity-selections'],
     queryFn: () => base44.entities.ActivitySelection.list()
   });
+
+  const campers = toArray(campersRaw);
+  const healthRecords = toArray(healthRecordsRaw);
+  const emailTemplates = toArray(emailTemplatesRaw);
+  const locations = toArray(locationsRaw);
+  const programs = toArray(programsRaw);
+  const sessions = toArray(sessionsRaw);
+  const activities = toArray(activitiesRaw);
+  const registrations = toArray(registrationsRaw);
+  const activitySelections = toArray(activitySelectionsRaw);
 
   const queryClient = useQueryClient();
 
@@ -82,7 +93,7 @@ export default function HealthRecordsManager() {
   const filteredRecords = enrichedRecords.filter(record => {
     // Search query filter
     if (searchQuery) {
-      const query = searchQuery.toLowerCase();
+      const query = safeString(searchQuery).toLowerCase();
       const matchesSearch = 
         record.camper?.first_name?.toLowerCase().includes(query) ||
         record.camper?.last_name?.toLowerCase().includes(query);

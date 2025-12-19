@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { toArray, safeString } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,56 +11,66 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Download, DollarSign, Shield, AlertTriangle, Users, Calendar, TrendingUp, FileText } from 'lucide-react';
-import { format, parseISO, isAfter, isBefore, startOfDay } from 'date-fns';
+import { format, parseISO, isAfter, isBefore, startOfDay, isValid } from 'date-fns';
 
 export default function AdvancedReportsManager() {
   const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [selectedLocation, setSelectedLocation] = useState('');
 
-  const { data: payments = [] } = useQuery({
+  const { data: paymentsRaw = [] } = useQuery({
     queryKey: ['payments-reports'],
     queryFn: () => base44.entities.Payment.list()
   });
 
-  const { data: orders = [] } = useQuery({
+  const { data: ordersRaw = [] } = useQuery({
     queryKey: ['orders-reports'],
     queryFn: () => base44.entities.Order.list()
   });
 
-  const { data: campers = [] } = useQuery({
+  const { data: campersRaw = [] } = useQuery({
     queryKey: ['campers-reports'],
     queryFn: () => base44.entities.Camper.list()
   });
 
-  const { data: registrations = [] } = useQuery({
+  const { data: registrationsRaw = [] } = useQuery({
     queryKey: ['registrations-reports'],
     queryFn: () => base44.entities.Registration.list()
   });
 
-  const { data: sessions = [] } = useQuery({
+  const { data: sessionsRaw = [] } = useQuery({
     queryKey: ['sessions-reports'],
     queryFn: () => base44.entities.CampSession.list()
   });
 
-  const { data: programs = [] } = useQuery({
+  const { data: programsRaw = [] } = useQuery({
     queryKey: ['programs-reports'],
     queryFn: () => base44.entities.Program.list()
   });
 
-  const { data: locations = [] } = useQuery({
+  const { data: locationsRaw = [] } = useQuery({
     queryKey: ['locations-reports'],
     queryFn: () => base44.entities.CampLocation.list()
   });
 
-  const { data: users = [] } = useQuery({
+  const { data: usersRaw = [] } = useQuery({
     queryKey: ['users-reports'],
     queryFn: () => base44.entities.User.list()
   });
 
-  const { data: activityLogs = [] } = useQuery({
+  const { data: activityLogsRaw = [] } = useQuery({
     queryKey: ['activity-logs-reports'],
     queryFn: () => base44.entities.ActivityLog.list('-created_date')
   });
+
+  const payments = toArray(paymentsRaw);
+  const orders = toArray(ordersRaw);
+  const campers = toArray(campersRaw);
+  const registrations = toArray(registrationsRaw);
+  const sessions = toArray(sessionsRaw);
+  const programs = toArray(programsRaw);
+  const locations = toArray(locationsRaw);
+  const users = toArray(usersRaw);
+  const activityLogs = toArray(activityLogsRaw);
 
   // SECTION 1: FINANCIAL & TAX REPORTS
 
@@ -144,9 +155,9 @@ export default function AdvancedReportsManager() {
       const session = sessions.find(s => s.id === reg.session_id);
       if (!session) return false;
       
-      const startDate = parseISO(session.start_date);
-      const endDate = parseISO(session.end_date);
-      
+      const startDate = session?.start_date ? parseISO(session.start_date) : null;
+      const endDate = session?.end_date ? parseISO(session.end_date) : null;
+      if (!startDate || !endDate || !isValid(startDate) || !isValid(endDate)) return false;
       return !isBefore(selectedDateObj, startDate) && !isAfter(selectedDateObj, endDate);
     });
 
@@ -209,10 +220,13 @@ export default function AdvancedReportsManager() {
 
       const program = programs.find(p => p.id === session.program_id);
       
+      const week = (session?.start_date && session?.end_date && isValid(parseISO(session.start_date)) && isValid(parseISO(session.end_date)))
+        ? `${format(parseISO(session.start_date), 'MMM d')} - ${format(parseISO(session.end_date), 'MMM d')}`
+        : 'N/A';
       return {
         sessionName: session.name,
         programName: program?.name || 'Unknown',
-        week: `${format(parseISO(session.start_date), 'MMM d')} - ${format(parseISO(session.end_date), 'MMM d')}`,
+        week,
         enrollmentPercent: session.capacity ? ((enrolled / session.capacity) * 100).toFixed(1) : 0,
         enrolled,
         capacity: session.capacity || 0,
@@ -361,8 +375,8 @@ export default function AdvancedReportsManager() {
                 <TableBody>
                   {deferredRevenueData.map((row, idx) => (
                     <TableRow key={idx}>
-                      <TableCell>{row.transactionDate ? format(parseISO(row.transactionDate), 'MMM d, yyyy') : 'N/A'}</TableCell>
-                      <TableCell>{row.serviceDate ? format(parseISO(row.serviceDate), 'MMM d, yyyy') : 'N/A'}</TableCell>
+                      <TableCell>{row.transactionDate && isValid(parseISO(row.transactionDate)) ? format(parseISO(row.transactionDate), 'MMM d, yyyy') : 'N/A'}</TableCell>
+                      <TableCell>{row.serviceDate && isValid(parseISO(row.serviceDate)) ? format(parseISO(row.serviceDate), 'MMM d, yyyy') : 'N/A'}</TableCell>
                       <TableCell className="font-medium">${row.amount?.toFixed(2)}</TableCell>
                       <TableCell className="font-mono text-sm">{row.ledgerCode}</TableCell>
                       <TableCell>
@@ -462,7 +476,7 @@ export default function AdvancedReportsManager() {
                   {installmentHealthData.map((row, idx) => (
                     <TableRow key={idx}>
                       <TableCell className="font-medium">{row.parentName}</TableCell>
-                      <TableCell>{row.dueDate ? format(parseISO(row.dueDate), 'MMM d, yyyy') : 'N/A'}</TableCell>
+                      <TableCell>{row.dueDate && isValid(parseISO(row.dueDate)) ? format(parseISO(row.dueDate), 'MMM d, yyyy') : 'N/A'}</TableCell>
                       <TableCell className="text-red-600 font-semibold">${row.amount?.toFixed(2)}</TableCell>
                       <TableCell className="text-sm text-gray-600">{row.failureReason}</TableCell>
                     </TableRow>
@@ -602,7 +616,7 @@ export default function AdvancedReportsManager() {
                 <TableBody>
                   {kitchenAddOnsData.map((row, idx) => (
                     <TableRow key={idx}>
-                      <TableCell>{row.date ? format(parseISO(row.date), 'MMM d, yyyy') : 'N/A'}</TableCell>
+                      <TableCell>{row.date && isValid(parseISO(row.date)) ? format(parseISO(row.date), 'MMM d, yyyy') : 'N/A'}</TableCell>
                       <TableCell className="font-medium">{row.itemName}</TableCell>
                       <TableCell className="text-center">{row.quantity}</TableCell>
                       <TableCell>{row.camperName}</TableCell>
@@ -778,7 +792,7 @@ export default function AdvancedReportsManager() {
                       <TableCell className="text-sm">{row.recordType}</TableCell>
                       <TableCell className="font-mono text-xs">{row.recordId}</TableCell>
                       <TableCell className="text-sm">
-                        {row.timestamp ? format(parseISO(row.timestamp), 'MMM d, yyyy HH:mm') : 'N/A'}
+                        {row.timestamp && isValid(parseISO(row.timestamp)) ? format(parseISO(row.timestamp), 'MMM d, yyyy HH:mm') : 'N/A'}
                       </TableCell>
                       <TableCell className="text-sm text-gray-600 max-w-md truncate">
                         {row.description}

@@ -26,6 +26,7 @@ import DonationCampaigns from '@/components/dashboard/DonationCampaigns';
 import { format, parseISO } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
+import { toArray } from '@/lib/utils';
 
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState('home');
@@ -48,40 +49,47 @@ export default function Dashboard() {
     loadUser();
   }, []);
 
-  const { data: campers = [] } = useQuery({
+  const { data: campersRaw = [] } = useQuery({
     queryKey: ['campers', userEmail],
     queryFn: () => base44.entities.Camper.filter({ parent_email: userEmail }),
     enabled: !!userEmail
   });
 
-  const { data: registrations = [] } = useQuery({
+  const { data: registrationsRaw = [] } = useQuery({
     queryKey: ['registrations', userEmail],
     queryFn: () => base44.entities.Registration.filter({ parent_email: userEmail }),
     enabled: !!userEmail
   });
 
-  const { data: orders = [] } = useQuery({
+  const { data: ordersRaw = [] } = useQuery({
     queryKey: ['orders', userEmail],
     queryFn: () => base44.entities.Order.filter({ parent_email: userEmail }),
     enabled: !!userEmail
   });
 
-  const { data: payments = [] } = useQuery({
+  const { data: paymentsRaw = [] } = useQuery({
     queryKey: ['payments', userEmail],
     queryFn: () => base44.entities.Payment.filter({ parent_email: userEmail }),
     enabled: !!userEmail
   });
 
-  const { data: posts = [] } = useQuery({
+  const { data: postsRaw = [] } = useQuery({
     queryKey: ['community-posts'],
     queryFn: () => base44.entities.CommunityPost.list('-created_date', 20)
   });
 
-  const { data: cards = [] } = useQuery({
+  const { data: cardsRaw = [] } = useQuery({
     queryKey: ['payment-cards', userEmail],
     queryFn: () => base44.entities.PaymentCard.filter({ parent_email: userEmail }),
     enabled: !!userEmail
   });
+
+  const campers = toArray(campersRaw);
+  const registrations = toArray(registrationsRaw);
+  const orders = toArray(ordersRaw);
+  const payments = toArray(paymentsRaw);
+  const posts = toArray(postsRaw);
+  const cards = toArray(cardsRaw);
 
   const likeMutation = useMutation({
     mutationFn: async (post) => {

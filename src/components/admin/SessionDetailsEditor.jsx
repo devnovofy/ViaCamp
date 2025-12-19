@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Plus, Trash2 } from 'lucide-react';
+import { toArray } from '@/lib/utils';
 
 export default function SessionDetailsEditor({ session, open, onClose, onSave }) {
   const [formData, setFormData] = useState({
@@ -19,11 +20,12 @@ export default function SessionDetailsEditor({ session, open, onClose, onSave })
     photo_gallery: session?.photo_gallery || []
   });
 
-  const { data: staff = [] } = useQuery({
+  const { data: staffRaw } = useQuery({
     queryKey: ['staff-all'],
     queryFn: () => base44.entities.Staff.list(),
     enabled: open
   });
+  const staff = toArray(staffRaw);
 
   const addScheduleDay = () => {
     setFormData({

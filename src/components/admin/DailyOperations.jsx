@@ -8,6 +8,7 @@ import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Search, UserCheck, UserX, AlertTriangle, CheckCircle2, Clock, Download } from 'lucide-react';
 import { format } from 'date-fns';
+import { toArray } from '@/lib/utils';
 
 export default function DailyOperations() {
   const [pinInput, setPinInput] = useState('');
@@ -21,11 +22,12 @@ export default function DailyOperations() {
     setLoading(true);
     try {
       const registrations = await base44.entities.Registration.filter({ pickup_pin: pinInput });
-      
-      if (registrations.length > 0) {
-        const reg = registrations[0];
-        const camper = await base44.entities.Camper.filter({ id: reg.camper_id });
-        setSearchResult({ registration: reg, camper: camper[0] });
+      const regs = toArray(registrations);
+      if (regs.length > 0) {
+        const reg = regs[0];
+        const camperRes = await base44.entities.Camper.filter({ id: reg.camper_id });
+        const camperArr = toArray(camperRes);
+        setSearchResult({ registration: reg, camper: camperArr[0] });
       } else {
         setSearchResult({ error: 'No camper found with this PIN' });
       }

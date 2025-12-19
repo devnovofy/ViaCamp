@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
+import { toArray, safeString } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -16,7 +17,7 @@ import {
   FileText, Download, Users, TrendingUp, DollarSign,
   Calendar, MapPin, Filter, BarChart3, PieChart, Shield, AlertTriangle
 } from 'lucide-react';
-import { format, parseISO, startOfMonth, endOfMonth, isWithinInterval, isAfter, isBefore, startOfDay } from 'date-fns';
+import { format, parseISO, startOfMonth, endOfMonth, isWithinInterval, isAfter, isBefore, startOfDay, isValid } from 'date-fns';
 import AdvancedReportsManager from './AdvancedReportsManager';
 
 export default function ReportsManager() {
@@ -27,40 +28,48 @@ export default function ReportsManager() {
   });
   const [locationFilter, setLocationFilter] = useState('all');
 
-  const { data: campers = [] } = useQuery({
+  const { data: campersRaw = [] } = useQuery({
     queryKey: ['report-campers'],
     queryFn: () => base44.entities.Camper.list()
   });
 
-  const { data: sessions = [] } = useQuery({
+  const { data: sessionsRaw = [] } = useQuery({
     queryKey: ['report-sessions'],
     queryFn: () => base44.entities.CampSession.list()
   });
 
-  const { data: registrations = [] } = useQuery({
+  const { data: registrationsRaw = [] } = useQuery({
     queryKey: ['report-registrations'],
     queryFn: () => base44.entities.Registration.list()
   });
 
-  const { data: orders = [] } = useQuery({
+  const { data: ordersRaw = [] } = useQuery({
     queryKey: ['report-orders'],
     queryFn: () => base44.entities.Order.list()
   });
 
-  const { data: staff = [] } = useQuery({
+  const { data: staffRaw = [] } = useQuery({
     queryKey: ['report-staff'],
     queryFn: () => base44.entities.Staff.list()
   });
 
-  const { data: locations = [] } = useQuery({
+  const { data: locationsRaw = [] } = useQuery({
     queryKey: ['report-locations'],
     queryFn: () => base44.entities.CampLocation.list()
   });
+
+  const campers = toArray(campersRaw);
+  const sessions = toArray(sessionsRaw);
+  const registrations = toArray(registrationsRaw);
+  const orders = toArray(ordersRaw);
+  const staff = toArray(staffRaw);
+  const locations = toArray(locationsRaw);
 
   // Filter data by date range
   const filteredOrders = orders.filter(order => {
     if (!order.created_date) return false;
     const orderDate = parseISO(order.created_date);
+    if (!isValid(orderDate)) return false;
     return isWithinInterval(orderDate, {
       start: new Date(dateFilter.start),
       end: new Date(dateFilter.end)
@@ -71,6 +80,7 @@ export default function ReportsManager() {
     if (!reg.created_date) return false;
     if (locationFilter !== 'all' && reg.location_id !== locationFilter) return false;
     const regDate = parseISO(reg.created_date);
+    if (!isValid(regDate)) return false;
     return isWithinInterval(regDate, {
       start: new Date(dateFilter.start),
       end: new Date(dateFilter.end)
@@ -90,7 +100,7 @@ export default function ReportsManager() {
         else if (age >= 11 && age <= 13) ageGroups['11-13']++;
         else if (age >= 14) ageGroups['14+']++;
       }
-      if (camper.gender) genderBreakdown[camper.gender]++;
+      if (camper.gender && genderBreakdown[camper.gender] !== undefined) genderBreakdown[camper.gender]++;
     });
 
     return { ageGroups, genderBreakdown };
@@ -384,7 +394,9 @@ export default function ReportsManager() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-sm text-gray-600">
-                        {format(parseISO(session.start_date), 'MMM d')} - {format(parseISO(session.end_date), 'MMM d')}
+                        {session.start_date && session.end_date && isValid(parseISO(session.start_date)) && isValid(parseISO(session.end_date))
+                          ? `${format(parseISO(session.start_date), 'MMM d')} - ${format(parseISO(session.end_date), 'MMM d')}`
+                          : 'N/A'}
                       </TableCell>
                       <TableCell>
                         <span className="font-semibold">{session.registrations}</span> / {session.capacity}
@@ -559,7 +571,7 @@ export default function ReportsManager() {
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline" className="capitalize">
-                          {member.role.replace('_', ' ')}
+                          {safeString(member.role).replace('_', ' ')}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-sm text-gray-600">

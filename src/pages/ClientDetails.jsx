@@ -19,6 +19,7 @@ import {
 import { format, parseISO } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
+import { toArray } from '@/lib/utils';
 import { toast } from 'sonner';
 import AdminRegistrationDialog from '@/components/admin/AdminRegistrationDialog';
 
@@ -42,89 +43,103 @@ export default function ClientDetails() {
     if (email) setClientEmail(email);
   }, []);
 
-  const { data: campers = [] } = useQuery({
+  const { data: campersRaw = [] } = useQuery({
     queryKey: ['client-campers', clientEmail],
     queryFn: () => base44.entities.Camper.filter({ parent_email: clientEmail }),
     enabled: !!clientEmail
   });
 
-  const { data: registrations = [] } = useQuery({
+  const { data: registrationsRaw = [] } = useQuery({
     queryKey: ['client-registrations', clientEmail],
     queryFn: () => base44.entities.Registration.filter({ parent_email: clientEmail }),
     enabled: !!clientEmail
   });
 
-  const { data: orders = [] } = useQuery({
+  const { data: ordersRaw = [] } = useQuery({
     queryKey: ['client-orders', clientEmail],
     queryFn: () => base44.entities.Order.filter({ parent_email: clientEmail }),
     enabled: !!clientEmail
   });
 
-  const { data: payments = [] } = useQuery({
+  const { data: paymentsRaw = [] } = useQuery({
     queryKey: ['client-payments', clientEmail],
     queryFn: () => base44.entities.Payment.filter({ parent_email: clientEmail }),
     enabled: !!clientEmail
   });
 
-  const { data: healthRecords = [] } = useQuery({
+  const { data: healthRecordsRaw = [] } = useQuery({
     queryKey: ['client-health', clientEmail],
     queryFn: async () => {
-      const camperIds = campers.map(c => c.id);
+      const camperIds = toArray(campersRaw).map(c => c.id);
       const records = await Promise.all(
         camperIds.map(id => base44.entities.HealthRecord.filter({ camper_id: id }))
       );
       return records.flat();
     },
-    enabled: campers.length > 0
+    enabled: toArray(campersRaw).length > 0
   });
 
-  const { data: sessions = [] } = useQuery({
+  const { data: sessionsRaw = [] } = useQuery({
     queryKey: ['sessions'],
     queryFn: () => base44.entities.CampSession.list()
   });
 
-  const { data: programs = [] } = useQuery({
+  const { data: programsRaw = [] } = useQuery({
     queryKey: ['programs'],
     queryFn: () => base44.entities.Program.list()
   });
 
-  const { data: locations = [] } = useQuery({
+  const { data: locationsRaw = [] } = useQuery({
     queryKey: ['locations'],
     queryFn: () => base44.entities.CampLocation.list()
   });
 
-  const { data: users = [] } = useQuery({
+  const { data: usersRaw = [] } = useQuery({
     queryKey: ['users'],
     queryFn: () => base44.entities.User.list()
   });
 
-  const { data: activityLogs = [] } = useQuery({
+  const { data: activityLogsRaw = [] } = useQuery({
     queryKey: ['client-activity-logs', clientEmail],
     queryFn: () => base44.entities.ActivityLog.filter({ user_email: clientEmail }),
     enabled: !!clientEmail
   });
 
-  const { data: discounts = [] } = useQuery({
+  const { data: discountsRaw = [] } = useQuery({
     queryKey: ['discounts'],
     queryFn: () => base44.entities.Discount.list()
   });
 
-  const { data: merchandise = [] } = useQuery({
+  const { data: merchandiseRaw = [] } = useQuery({
     queryKey: ['merchandise'],
     queryFn: () => base44.entities.Merchandise.list()
   });
 
-  const { data: activitySelections = [] } = useQuery({
+  const { data: activitySelectionsRaw = [] } = useQuery({
     queryKey: ['client-activity-selections', clientEmail],
     queryFn: async () => {
-      const camperIds = campers.map(c => c.id);
+      const camperIds = toArray(campersRaw).map(c => c.id);
       const selections = await Promise.all(
         camperIds.map(id => base44.entities.ActivitySelection.filter({ camper_id: id }))
       );
       return selections.flat();
     },
-    enabled: campers.length > 0
+    enabled: toArray(campersRaw).length > 0
   });
+
+  const campers = toArray(campersRaw);
+  const registrations = toArray(registrationsRaw);
+  const orders = toArray(ordersRaw);
+  const payments = toArray(paymentsRaw);
+  const healthRecords = toArray(healthRecordsRaw);
+  const sessions = toArray(sessionsRaw);
+  const programs = toArray(programsRaw);
+  const locations = toArray(locationsRaw);
+  const users = toArray(usersRaw);
+  const activityLogs = toArray(activityLogsRaw);
+  const discounts = toArray(discountsRaw);
+  const merchandise = toArray(merchandiseRaw);
+  const activitySelections = toArray(activitySelectionsRaw);
 
   const currentUser = users.find(u => u.email === clientEmail);
 

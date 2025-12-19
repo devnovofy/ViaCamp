@@ -10,6 +10,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { AlertTriangle, ArrowRight, Users, Calendar, MapPin, Activity, DollarSign } from 'lucide-react';
 import { toast } from 'sonner';
+import { toArray } from '@/lib/utils';
 
 export default function TransferCamperDialog({ camper, registration, open, onClose }) {
   const queryClient = useQueryClient();
@@ -20,31 +21,36 @@ export default function TransferCamperDialog({ camper, registration, open, onClo
   const [overrideCapacity, setOverrideCapacity] = useState(false);
   const [transferring, setTransferring] = useState(false);
 
-  const { data: locations = [] } = useQuery({
+  const { data: locationsRaw } = useQuery({
     queryKey: ['locations-transfer'],
     queryFn: () => base44.entities.CampLocation.list()
   });
 
-  const { data: allPrograms = [] } = useQuery({
+  const { data: allProgramsRaw } = useQuery({
     queryKey: ['programs-transfer'],
     queryFn: () => base44.entities.Program.list()
   });
 
-  const { data: allSessions = [] } = useQuery({
+  const { data: allSessionsRaw } = useQuery({
     queryKey: ['sessions-transfer'],
     queryFn: () => base44.entities.CampSession.list()
   });
 
-  const { data: allActivities = [] } = useQuery({
+  const { data: allActivitiesRaw } = useQuery({
     queryKey: ['activities-transfer'],
     queryFn: () => base44.entities.SessionActivity.list()
   });
 
-  const { data: currentActivitySelections = [] } = useQuery({
+  const { data: currentActivitySelectionsRaw } = useQuery({
     queryKey: ['current-selections', registration?.id],
     queryFn: () => base44.entities.ActivitySelection.filter({ registration_id: registration?.id }),
     enabled: !!registration
   });
+  const locations = toArray(locationsRaw);
+  const allPrograms = toArray(allProgramsRaw);
+  const allSessions = toArray(allSessionsRaw);
+  const allActivities = toArray(allActivitiesRaw);
+  const currentActivitySelections = toArray(currentActivitySelectionsRaw);
 
   // Filter programs by selected location
   const programs = allPrograms.filter(p => p.location_id === selectedLocation);

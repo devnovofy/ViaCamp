@@ -18,6 +18,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
 } from '@/components/ui/dialog';
 import { CreditCard, Plus, Edit2, Trash2, CheckCircle, XCircle, AlertCircle } from 'lucide-react';
+import { toArray } from '@/lib/utils';
 
 export default function PaymentsManager() {
   const [taxDialogOpen, setTaxDialogOpen] = useState(false);
@@ -47,14 +48,16 @@ export default function PaymentsManager() {
     queryKey: ['organization-settings'],
     queryFn: async () => {
       const orgs = await base44.entities.Organization.list();
-      return orgs[0] || null;
+      const arr = toArray(orgs);
+      return arr[0] || null;
     }
   });
 
-  const { data: taxRates = [] } = useQuery({
+  const { data: taxRatesRaw } = useQuery({
     queryKey: ['tax-rates'],
     queryFn: () => base44.entities.TaxRate.filter({ is_active: true })
   });
+  const taxRates = toArray(taxRatesRaw);
 
   const saveSettingsMutation = useMutation({
     mutationFn: async (settings) => {

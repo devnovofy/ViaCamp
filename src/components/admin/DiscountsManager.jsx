@@ -22,6 +22,7 @@ import {
   Trash2, Clock, CheckCircle2
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
+import { toArray } from '@/lib/utils';
 
 export default function DiscountsManager() {
   const [activeTab, setActiveTab] = useState('discounts');
@@ -29,20 +30,23 @@ export default function DiscountsManager() {
   const [emailTemplateOpen, setEmailTemplateOpen] = useState(false);
   const queryClient = useQueryClient();
 
-  const { data: discounts = [] } = useQuery({
+  const { data: discountsRaw } = useQuery({
     queryKey: ['admin-discounts'],
     queryFn: () => base44.entities.Discount.list()
   });
 
-  const { data: sessions = [] } = useQuery({
+  const { data: sessionsRaw } = useQuery({
     queryKey: ['discount-sessions'],
     queryFn: () => base44.entities.CampSession.list()
   });
 
-  const { data: merchandise = [] } = useQuery({
+  const { data: merchandiseRaw } = useQuery({
     queryKey: ['discount-merchandise'],
     queryFn: () => base44.entities.Merchandise.list()
   });
+  const discounts = toArray(discountsRaw);
+  const sessions = toArray(sessionsRaw);
+  const merchandise = toArray(merchandiseRaw);
 
   const [discountForm, setDiscountForm] = useState({
     code: '',

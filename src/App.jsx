@@ -1,4 +1,5 @@
 import './App.css'
+import React from 'react'
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
@@ -18,6 +19,35 @@ const LayoutWrapper = ({ children, currentPageName }) => Layout ?
   <Layout currentPageName={currentPageName}>{children}</Layout>
   : <>{children}</>;
 
+class AppErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null, info: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+  componentDidCatch(error, info) {
+    console.error('App crash', error, info);
+    this.setState({ info });
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="p-6 text-center space-y-2">
+          <div>Something went wrong. Please reload.</div>
+          {this.state.info?.componentStack && (
+            <pre className="text-xs text-gray-500 whitespace-pre-wrap break-words max-w-xl mx-auto">
+              {this.state.info.componentStack}
+            </pre>
+          )}
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, isAuthenticated, navigateToLogin } = useAuth();
 
@@ -35,8 +65,13 @@ const AuthenticatedApp = () => {
     if (authError.type === 'user_not_registered') {
       return <UserNotRegisteredError />;
     } else if (authError.type === 'auth_required') {
-      // Redirect to login automatically
-      navigateToLogin();
+      // Redirect to login automatically (fallback to Registration if navigation fails)
+      try {
+        navigateToLogin();
+      } catch (e) {
+        console.error('navigateToLogin failed, redirecting to /Registration', e);
+        window.location.href = '/Registration';
+      }
       return null;
     }
   }
@@ -53,6 +88,7 @@ const AuthenticatedApp = () => {
         <Route
           key={path}
           path={`/${path}`}
+          caseSensitive={false}
           element={
             <LayoutWrapper currentPageName={path}>
               <Page />
@@ -72,8 +108,10 @@ function App() {
     <AuthProvider>
       <QueryClientProvider client={queryClientInstance}>
         <Router>
-          <NavigationTracker />
-          <AuthenticatedApp />
+          <AppErrorBoundary>
+            <NavigationTracker />
+            <AuthenticatedApp />
+          </AppErrorBoundary>
         </Router>
         <Toaster />
         <VisualEditAgent />

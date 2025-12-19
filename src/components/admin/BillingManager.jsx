@@ -12,23 +12,25 @@ import {
   CreditCard, Download, FileText, Calendar, 
   DollarSign, CheckCircle, AlertCircle, Building2, Receipt
 } from 'lucide-react';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, isValid } from 'date-fns';
+import { toArray, safeString } from '@/lib/utils';
 
 export default function BillingManager() {
-  const { data: organizations = [] } = useQuery({
+  const { data: organizationsRaw } = useQuery({
     queryKey: ['billing-organization'],
     queryFn: () => base44.entities.Organization.list()
   });
-
+  const organizations = toArray(organizationsRaw);
   const organization = organizations[0];
 
-  const { data: invoices = [] } = useQuery({
+  const { data: invoicesRaw } = useQuery({
     queryKey: ['platform-invoices', organization?.id],
     queryFn: () => base44.entities.PlatformInvoice.filter({ 
       organization_id: organization?.id 
     }),
     enabled: !!organization
   });
+  const invoices = toArray(invoicesRaw);
 
   const sortedInvoices = [...invoices].sort((a, b) => 
     new Date(b.created_date) - new Date(a.created_date)
@@ -36,19 +38,34 @@ export default function BillingManager() {
 
   const handleDownloadInvoice = (invoice) => {
     // Generate PDF invoice
+    const created = invoice.created_date ? parseISO(invoice.created_date) : null;
+    const periodStart = invoice.billing_period_start ? parseISO(invoice.billing_period_start) : null;
+    const periodEnd = invoice.billing_period_end ? parseISO(invoice.billing_period_end) : null;
+    const createdTxt = created && isValid(created) ? format(created, 'MMM d, yyyy') : 'N/A';
+    const startTxt = periodStart && isValid(periodStart) ? format(periodStart, 'MMM d, yyyy') : 'N/A';
+    const endTxt = periodEnd && isValid(periodEnd) ? format(periodEnd, 'MMM d, yyyy') : 'N/A';
+
+    const lineItemsArr = toArray(invoice.line_items).map(li => {
+      const desc = safeString(li?.description);
+      const amt = typeof li?.amount === 'number' ? li.amount : Number(li?.amount) || 0;
+      return `${desc}: $${amt.toFixed(2)}`;
+    });
+
+    const totalAmt = typeof invoice.amount === 'number' ? invoice.amount : Number(invoice.amount) || 0;
+
     const invoiceContent = `
-Invoice #${invoice.invoice_number}
-Date: ${format(parseISO(invoice.created_date), 'MMM d, yyyy')}
-Billing Period: ${format(parseISO(invoice.billing_period_start), 'MMM d, yyyy')} - ${format(parseISO(invoice.billing_period_end), 'MMM d, yyyy')}
+  Invoice #${safeString(invoice.invoice_number)}
+  Date: ${createdTxt}
+  Billing Period: ${startTxt} - ${endTxt}
 
-${organization?.legal_business_name || organization?.name}
-${organization?.official_address || organization?.address}
+  ${safeString(organization?.legal_business_name || organization?.name)}
+  ${safeString(organization?.official_address || organization?.address)}
 
-Line Items:
-${invoice.line_items?.map(item => `${item.description}: $${item.amount.toFixed(2)}`).join('\n')}
+  Line Items:
+  ${lineItemsArr.join('\n')}
 
-Total: $${invoice.amount.toFixed(2)}
-Status: ${invoice.status}
+  Total: $${totalAmt.toFixed(2)}
+  Status: ${safeString(invoice.status)}
     `;
 
     const blob = new Blob([invoiceContent], { type: 'text/plain' });
@@ -254,10 +271,19 @@ Status: ${invoice.status}
                   <TableRow key={invoice.id}>
                     <TableCell className="font-medium">{invoice.invoice_number}</TableCell>
                     <TableCell className="text-sm text-gray-600">
-                      {format(parseISO(invoice.billing_period_start), 'MMM d')} - {format(parseISO(invoice.billing_period_end), 'MMM d, yyyy')}
+                      {(() => {
+                        const s = invoice.billing_period_start ? parseISO(invoice.billing_period_start) : null;
+                        const e = invoice.billing_period_end ? parseISO(invoice.billing_period_end) : null;
+                        const sTxt = s && isValid(s) ? format(s, 'MMM d') : 'N/A';
+                        const eTxt = e && isValid(e) ? format(e, 'MMM d, yyyy') : 'N/A';
+                        return `${sTxt} - ${eTxt}`;
+                      })()}
                     </TableCell>
                     <TableCell className="text-sm text-gray-600">
-                      {format(parseISO(invoice.created_date), 'MMM d, yyyy')}
+                      {(() => {
+                        const d = invoice.created_date ? parseISO(invoice.created_date) : null;
+                        return d && isValid(d) ? format(d, 'MMM d, yyyy') : 'N/A';
+                      })()}
                     </TableCell>
                     <TableCell className="font-semibold">${invoice.amount.toFixed(2)}</TableCell>
                     <TableCell>
@@ -271,7 +297,10 @@ Status: ${invoice.status}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-sm text-gray-600">
-                      {invoice.due_date ? format(parseISO(invoice.due_date), 'MMM d, yyyy') : 'N/A'}
+                      {(() => {
+                        const dd = invoice.due_date ? parseISO(invoice.due_date) : null;
+                        return dd && isValid(dd) ? format(dd, 'MMM d, yyyy') : 'N/A';
+                      })()}
                     </TableCell>
                     <TableCell>
                       <Button

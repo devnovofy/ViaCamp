@@ -9,36 +9,40 @@ import { Badge } from '@/components/ui/badge';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Plus, Trash2, Activity, ChevronDown, ChevronRight, Users, Download } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn, toArray } from '@/lib/utils';
 
 export default function SessionActivitiesDialog({ session, open, onClose }) {
   const queryClient = useQueryClient();
   const [newActivity, setNewActivity] = useState({ name: '', description: '', max_participants: '' });
   const [expandedActivities, setExpandedActivities] = useState(new Set());
 
-  const { data: activities = [] } = useQuery({
+  const { data: activitiesRaw } = useQuery({
     queryKey: ['session-activities', session?.id],
     queryFn: () => base44.entities.SessionActivity.filter({ session_id: session.id }),
     enabled: !!session && open
   });
 
-  const { data: activitySelections = [] } = useQuery({
+  const { data: activitySelectionsRaw } = useQuery({
     queryKey: ['activity-selections', session?.id],
     queryFn: () => base44.entities.ActivitySelection.list(),
     enabled: !!session && open
   });
 
-  const { data: campers = [] } = useQuery({
+  const { data: campersRaw } = useQuery({
     queryKey: ['all-campers-activities'],
     queryFn: () => base44.entities.Camper.list(),
     enabled: !!session && open
   });
 
-  const { data: registrations = [] } = useQuery({
+  const { data: registrationsRaw } = useQuery({
     queryKey: ['registrations-activities', session?.id],
     queryFn: () => base44.entities.Registration.filter({ session_id: session?.id }),
     enabled: !!session && open
   });
+  const activities = toArray(activitiesRaw);
+  const activitySelections = toArray(activitySelectionsRaw);
+  const campers = toArray(campersRaw);
+  const registrations = toArray(registrationsRaw);
 
   const createActivityMutation = useMutation({
     mutationFn: (data) => base44.entities.SessionActivity.create(data),

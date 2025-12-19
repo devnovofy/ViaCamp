@@ -23,19 +23,22 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { toArray } from '@/lib/utils';
 
 export default function StaffManagement() {
   const queryClient = useQueryClient();
 
-  const { data: staff = [] } = useQuery({
+  const { data: staffRaw } = useQuery({
     queryKey: ['staff'],
     queryFn: () => base44.entities.Staff.list()
   });
 
-  const { data: locations = [] } = useQuery({
+  const { data: locationsRaw } = useQuery({
     queryKey: ['locations'],
     queryFn: () => base44.entities.CampLocation.list()
   });
+  const staff = toArray(staffRaw);
+  const locations = toArray(locationsRaw);
 
   const rolePermissions = {
     counselor: {

@@ -19,6 +19,7 @@ import {
   Plus, Edit2, UserCog, Shield, Eye, 
   FileText, CheckCircle2, AlertCircle, MapPin
 } from 'lucide-react';
+import { toArray } from '@/lib/utils';
 
 export default function StaffManager() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -33,15 +34,17 @@ export default function StaffManager() {
   });
   const queryClient = useQueryClient();
 
-  const { data: staff = [] } = useQuery({
+  const { data: staffRaw } = useQuery({
     queryKey: ['admin-staff'],
     queryFn: () => base44.entities.Staff.list()
   });
 
-  const { data: locations = [] } = useQuery({
+  const { data: locationsRaw } = useQuery({
     queryKey: ['admin-locations'],
     queryFn: () => base44.entities.CampLocation.list()
   });
+  const staff = toArray(staffRaw);
+  const locations = toArray(locationsRaw);
 
   const createMutation = useMutation({
     mutationFn: (data) => base44.entities.Staff.create(data),

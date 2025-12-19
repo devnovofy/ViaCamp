@@ -16,6 +16,7 @@ import {
   BarChart3, Mail, Users, Share2, MessageSquare, CheckCircle, 
   Settings, Zap, ExternalLink
 } from 'lucide-react';
+import { toArray } from '@/lib/utils';
 
 const appDefinitions = [
   // Analytics
@@ -176,10 +177,11 @@ export default function AppsManager() {
 
   const queryClient = useQueryClient();
 
-  const { data: integrations = [] } = useQuery({
+  const { data: integrationsRaw } = useQuery({
     queryKey: ['app-integrations'],
     queryFn: () => base44.entities.AppIntegration.list()
   });
+  const integrations = toArray(integrationsRaw);
 
   const createIntegrationMutation = useMutation({
     mutationFn: (data) => base44.entities.AppIntegration.create(data),

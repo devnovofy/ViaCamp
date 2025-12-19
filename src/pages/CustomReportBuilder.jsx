@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { format, parseISO } from 'date-fns';
+import { toArray } from '@/lib/utils';
 
 const DATA_SOURCES = [
   { id: 'registrations', label: 'Registrations', entity: 'Registration' },
@@ -83,32 +84,32 @@ export default function CustomReportBuilder() {
   const queryClient = useQueryClient();
 
   // Fetch all data sources
-  const { data: registrations = [] } = useQuery({
+  const { data: registrationsRaw = [] } = useQuery({
     queryKey: ['rb-registrations'],
     queryFn: () => base44.entities.Registration.list()
   });
 
-  const { data: payments = [] } = useQuery({
+  const { data: paymentsRaw = [] } = useQuery({
     queryKey: ['rb-payments'],
     queryFn: () => base44.entities.Payment.list()
   });
 
-  const { data: campers = [] } = useQuery({
+  const { data: campersRaw = [] } = useQuery({
     queryKey: ['rb-campers'],
     queryFn: () => base44.entities.Camper.list()
   });
 
-  const { data: orders = [] } = useQuery({
+  const { data: ordersRaw = [] } = useQuery({
     queryKey: ['rb-orders'],
     queryFn: () => base44.entities.Order.list()
   });
 
-  const { data: sessions = [] } = useQuery({
+  const { data: sessionsRaw = [] } = useQuery({
     queryKey: ['rb-sessions'],
     queryFn: () => base44.entities.CampSession.list()
   });
 
-  const { data: savedReports = [] } = useQuery({
+  const { data: savedReportsRaw = [] } = useQuery({
     queryKey: ['saved-reports'],
     queryFn: () => base44.entities.SavedReport.list('-created_date')
   });
@@ -150,13 +151,14 @@ export default function CustomReportBuilder() {
     }
   });
 
-  const dataSourceMap = {
-    registrations,
-    payments,
-    campers,
-    orders,
-    sessions
-  };
+  const registrations = toArray(registrationsRaw);
+  const payments = toArray(paymentsRaw);
+  const campers = toArray(campersRaw);
+  const orders = toArray(ordersRaw);
+  const sessions = toArray(sessionsRaw);
+  const savedReports = toArray(savedReportsRaw);
+
+  const dataSourceMap = { registrations, payments, campers, orders, sessions };
 
   const currentFields = dataSource ? FIELD_DEFINITIONS[dataSource] : [];
 

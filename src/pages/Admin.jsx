@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { toArray } from '@/lib/utils';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import ActivitiesManager from '@/components/admin/ActivitiesManager';
 import ClientsManager from '@/components/admin/ClientsManager';
@@ -70,21 +71,29 @@ function DashboardOverview() {
     queryFn: () => base44.entities.Program.list()
   });
 
+  // Normalize data to arrays to avoid runtime crashes when mapping/filtering
+  const locationsArr = toArray(locations);
+  const allCampersArr = toArray(allCampers);
+  const allOrdersArr = toArray(allOrders);
+  const allRegistrationsArr = toArray(allRegistrations);
+  const sessionsArr = toArray(sessions);
+  const programsArr = toArray(programs);
+
   // Filter data by location
   const getFilteredRegistrations = () => {
-    if (locationFilter === 'all') return allRegistrations;
-    return allRegistrations.filter(reg => {
-      const session = sessions.find(s => s.id === reg.session_id);
-      const program = programs.find(p => p.id === session?.program_id);
+    if (locationFilter === 'all') return allRegistrationsArr;
+    return allRegistrationsArr.filter(reg => {
+      const session = sessionsArr.find(s => s.id === reg.session_id);
+      const program = programsArr.find(p => p.id === session?.program_id);
       return program?.location_id === locationFilter;
     });
   };
 
   const filteredRegistrations = getFilteredRegistrations();
-  const filteredCamperIds = new Set(filteredRegistrations.map(r => r.camper_id));
-  const campers = locationFilter === 'all' ? allCampers : allCampers.filter(c => filteredCamperIds.has(c.id));
-  const filteredParentEmails = new Set(filteredRegistrations.map(r => r.parent_email));
-  const orders = locationFilter === 'all' ? allOrders : allOrders.filter(o => filteredParentEmails.has(o.parent_email));
+  const filteredCamperIds = new Set(toArray(filteredRegistrations).map(r => r.camper_id));
+  const campers = locationFilter === 'all' ? allCampersArr : allCampersArr.filter(c => filteredCamperIds.has(c.id));
+  const filteredParentEmails = new Set(toArray(filteredRegistrations).map(r => r.parent_email));
+  const orders = locationFilter === 'all' ? allOrdersArr : allOrdersArr.filter(o => filteredParentEmails.has(o.parent_email));
 
   const totalRevenue = orders.reduce((sum, o) => sum + (o.total || 0), 0);
   const pendingMedical = campers.filter(c => !c.medical_form_complete).length;
@@ -102,7 +111,7 @@ function DashboardOverview() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Locations</SelectItem>
-              {locations.map(loc => (
+              {locationsArr.map(loc => (
                 <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>
               ))}
             </SelectContent>
@@ -177,7 +186,7 @@ function DashboardOverview() {
             {filteredRegistrations.slice(0, 5).map(reg => (
               <div key={reg.id} className="flex items-center justify-between py-3 border-b last:border-0">
                 <div>
-                  <p className="font-medium">Registration #{reg.id.slice(-6)}</p>
+                  <p className="font-medium">Registration #{(reg?.id ?? '').toString().slice(-6)}</p>
                   <p className="text-sm text-gray-500">{reg.parent_email}</p>
                 </div>
                 <span className={`px-2 py-1 rounded text-xs font-medium ${

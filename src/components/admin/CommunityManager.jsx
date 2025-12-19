@@ -17,6 +17,7 @@ import {
   MapPin, Globe, Heart, Send, MessageCircle, AlertTriangle, Megaphone
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
+import { toArray } from '@/lib/utils';
 
 export default function CommunityManager() {
   const [activeTab, setActiveTab] = useState('posts');
@@ -41,20 +42,23 @@ export default function CommunityManager() {
   const [uploading, setUploading] = useState(false);
   const queryClient = useQueryClient();
 
-  const { data: posts = [] } = useQuery({
+  const { data: postsRaw } = useQuery({
     queryKey: ['admin-posts'],
     queryFn: () => base44.entities.CommunityPost.list('-created_date')
   });
 
-  const { data: announcements = [] } = useQuery({
+  const { data: announcementsRaw } = useQuery({
     queryKey: ['admin-announcements'],
     queryFn: () => base44.entities.Announcement.filter({ is_active: true }, '-created_date')
   });
 
-  const { data: locations = [] } = useQuery({
+  const { data: locationsRaw } = useQuery({
     queryKey: ['admin-locations'],
     queryFn: () => base44.entities.CampLocation.list()
   });
+  const posts = toArray(postsRaw);
+  const announcements = toArray(announcementsRaw);
+  const locations = toArray(locationsRaw);
 
   const createMutation = useMutation({
     mutationFn: async (data) => {

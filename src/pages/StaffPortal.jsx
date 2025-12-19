@@ -12,6 +12,7 @@ import StaffDashboardOverview from '@/components/staff/StaffDashboardOverview';
 import StaffAttendance from '@/components/staff/StaffAttendance';
 import StaffCheckInOut from '@/components/staff/StaffCheckInOut';
 import StaffDailyNotes from '@/components/staff/StaffDailyNotes';
+import { toArray } from '@/lib/utils';
 
 export default function StaffPortal() {
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -32,15 +33,18 @@ export default function StaffPortal() {
     loadStaff();
   }, []);
 
-  const { data: campers = [] } = useQuery({
+  const { data: campersRaw = [] } = useQuery({
     queryKey: ['all-campers'],
     queryFn: () => base44.entities.Camper.list()
   });
 
-  const { data: registrations = [] } = useQuery({
+  const { data: registrationsRaw = [] } = useQuery({
     queryKey: ['all-registrations'],
     queryFn: () => base44.entities.Registration.filter({ status: 'confirmed' })
   });
+
+  const campers = toArray(campersRaw);
+  const registrations = toArray(registrationsRaw);
 
   const handleLogout = async () => {
     await base44.auth.logout();

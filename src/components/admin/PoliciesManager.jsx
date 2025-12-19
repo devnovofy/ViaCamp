@@ -13,6 +13,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
 } from '@/components/ui/dialog';
 import { FileText, Plus, Edit2, Trash2, X } from 'lucide-react';
+import { toArray, safeString } from '@/lib/utils';
 
 export default function PoliciesManager() {
   const [policyDialogOpen, setPolicyDialogOpen] = useState(false);
@@ -28,10 +29,11 @@ export default function PoliciesManager() {
 
   const queryClient = useQueryClient();
 
-  const { data: policies = [] } = useQuery({
+  const { data: policiesRaw } = useQuery({
     queryKey: ['policies'],
     queryFn: () => base44.entities.Policy.filter({ is_active: true })
   });
+  const policies = toArray(policiesRaw);
 
   const createPolicyMutation = useMutation({
     mutationFn: (data) => base44.entities.Policy.create(data),
@@ -163,7 +165,7 @@ export default function PoliciesManager() {
                     </Badge>
                   </div>
                   <p className="text-sm text-gray-600 mb-3 whitespace-pre-wrap">
-                    {policy.content.slice(0, 200)}{policy.content.length > 200 ? '...' : ''}
+                    {safeString(policy.content).slice(0, 200)}{safeString(policy.content).length > 200 ? '...' : ''}
                   </p>
                   {policy.cancellation_periods?.length > 0 && (
                     <div className="mt-3 p-3 bg-blue-50 rounded-lg">

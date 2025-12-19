@@ -17,9 +17,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { format, parseISO, addMonths, isBefore } from 'date-fns';
+import { format, parseISO, addMonths, isBefore, isValid } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
+import { toArray } from '@/lib/utils';
 
 export default function TransactionsManager() {
   const [activeTab, setActiveTab] = useState('failed');
@@ -33,52 +34,61 @@ export default function TransactionsManager() {
   const [emailForm, setEmailForm] = useState({ subject: '', body: '' });
   const [selectedTemplate, setSelectedTemplate] = useState('');
 
-  const { data: orders = [] } = useQuery({
+  const { data: ordersRaw } = useQuery({
     queryKey: ['transactions-orders'],
     queryFn: () => base44.entities.Order.list('-created_date')
   });
 
-  const { data: payments = [] } = useQuery({
+  const { data: paymentsRaw } = useQuery({
     queryKey: ['transactions-payments'],
     queryFn: () => base44.entities.Payment.list('-created_date')
   });
 
-  const { data: paymentCards = [] } = useQuery({
+  const { data: paymentCardsRaw } = useQuery({
     queryKey: ['payment-cards'],
     queryFn: () => base44.entities.PaymentCard.list()
   });
 
-  const { data: campers = [] } = useQuery({
+  const { data: campersRaw } = useQuery({
     queryKey: ['transactions-campers'],
     queryFn: () => base44.entities.Camper.list()
   });
 
-  const { data: locations = [] } = useQuery({
+  const { data: locationsRaw } = useQuery({
     queryKey: ['locations'],
     queryFn: () => base44.entities.CampLocation.list()
   });
 
-  const { data: registrations = [] } = useQuery({
+  const { data: registrationsRaw } = useQuery({
     queryKey: ['transactions-registrations'],
     queryFn: () => base44.entities.Registration.list()
   });
 
-  const { data: sessions = [] } = useQuery({
+  const { data: sessionsRaw } = useQuery({
     queryKey: ['transactions-sessions'],
     queryFn: () => base44.entities.CampSession.list()
   });
 
-  const { data: programs = [] } = useQuery({
+  const { data: programsRaw } = useQuery({
     queryKey: ['transactions-programs'],
     queryFn: () => base44.entities.Program.list()
   });
 
-  const { data: emailTemplates = [] } = useQuery({
+  const { data: emailTemplatesRaw } = useQuery({
     queryKey: ['email-templates'],
     queryFn: () => base44.entities.EmailTemplate.list()
   });
+  const orders = toArray(ordersRaw);
+  const payments = toArray(paymentsRaw);
+  const paymentCards = toArray(paymentCardsRaw);
+  const campers = toArray(campersRaw);
+  const locations = toArray(locationsRaw);
+  const registrations = toArray(registrationsRaw);
+  const sessions = toArray(sessionsRaw);
+  const programs = toArray(programsRaw);
+  const emailTemplates = toArray(emailTemplatesRaw);
 
-  const queryClient = useQueryClient();
+  
 
   // Helper to get location for an order
   const getOrderLocation = (order) => {
@@ -137,6 +147,7 @@ export default function TransactionsManager() {
   const expiringCards = paymentCards.filter(card => {
     if (!card.expiration_date) return false;
     const expDate = parseISO(card.expiration_date);
+    if (!isValid(expDate)) return false;
     return isBefore(expDate, twoMonthsFromNow) && isBefore(new Date(), expDate);
   });
 
@@ -399,7 +410,11 @@ export default function TransactionsManager() {
                     {failedOrders.map(order => (
                       <TableRow key={order.id}>
                         <TableCell>
-                          {order.created_date ? format(parseISO(order.created_date), 'MMM d, yyyy') : 'N/A'}
+                          {(() => {
+                            if (!order.created_date) return 'N/A';
+                            const d = parseISO(order.created_date);
+                            return isValid(d) ? format(d, 'MMM d, yyyy') : 'N/A';
+                          })()}
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline">Order</Badge>
@@ -426,7 +441,11 @@ export default function TransactionsManager() {
                     {failedPayments.map(payment => (
                       <TableRow key={payment.id}>
                         <TableCell>
-                          {payment.created_date ? format(parseISO(payment.created_date), 'MMM d, yyyy') : 'N/A'}
+                          {(() => {
+                            if (!payment.created_date) return 'N/A';
+                            const d = parseISO(payment.created_date);
+                            return isValid(d) ? format(d, 'MMM d, yyyy') : 'N/A';
+                          })()}
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline">Payment</Badge>
@@ -500,7 +519,7 @@ export default function TransactionsManager() {
                               <span className="font-mono">•••• {card.last_four}</span>
                             </div>
                           </TableCell>
-                          <TableCell>{format(expDate, 'MMM yyyy')}</TableCell>
+                            <TableCell>{isValid(expDate) ? format(expDate, 'MMM yyyy') : 'N/A'}</TableCell>
                           <TableCell>
                             <Badge variant={daysUntil < 30 ? 'destructive' : 'secondary'}>
                               {daysUntil} days
@@ -561,7 +580,11 @@ export default function TransactionsManager() {
                       return (
                         <TableRow key={order.id}>
                           <TableCell>
-                            {order.created_date ? format(parseISO(order.created_date), 'MMM d, yyyy') : 'N/A'}
+                            {(() => {
+                              if (!order.created_date) return 'N/A';
+                              const d = parseISO(order.created_date);
+                              return isValid(d) ? format(d, 'MMM d, yyyy') : 'N/A';
+                            })()}
                           </TableCell>
                           <TableCell>{order.parent_email}</TableCell>
                           <TableCell className="font-medium">${order.total?.toFixed(2) || '0.00'}</TableCell>

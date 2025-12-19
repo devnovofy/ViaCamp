@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { toArray, safeString } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -25,42 +26,50 @@ import {
 export default function ClientsManagement() {
   const [searchTerm, setSearchTerm] = useState('');
 
-  const { data: campers = [] } = useQuery({
+  const { data: campersRaw = [] } = useQuery({
     queryKey: ['all-campers'],
     queryFn: () => base44.entities.Camper.list()
   });
 
-  const { data: orders = [] } = useQuery({
+  const { data: ordersRaw = [] } = useQuery({
     queryKey: ['all-orders'],
     queryFn: () => base44.entities.Order.list()
   });
 
+  const campers = toArray(campersRaw);
+  const orders = toArray(ordersRaw);
+
   // Group campers by parent
   const clientsMap = campers.reduce((acc, camper) => {
-    if (!acc[camper.parent_email]) {
-      acc[camper.parent_email] = {
-        email: camper.parent_email,
+    const email = safeString(camper.parent_email);
+    if (!email) return acc;
+    if (!acc[email]) {
+      acc[email] = {
+        email,
         campers: [],
         orders: []
       };
     }
-    acc[camper.parent_email].campers.push(camper);
+    acc[email].campers.push(camper);
     return acc;
   }, {});
 
   // Add order data
   orders.forEach(order => {
-    if (clientsMap[order.parent_email]) {
-      clientsMap[order.parent_email].orders.push(order);
+    const email = safeString(order.parent_email);
+    if (email && clientsMap[email]) {
+      clientsMap[email].orders.push(order);
     }
   });
 
   const clients = Object.values(clientsMap);
 
   const filteredClients = clients.filter(client =>
-    client.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    safeString(client.email).toLowerCase().includes(safeString(searchTerm).toLowerCase()) ||
     client.campers.some(c => 
-      `${c.first_name} ${c.last_name}`.toLowerCase().includes(searchTerm.toLowerCase())
+      `${safeString(c.first_name)} ${safeString(c.last_name)}`
+        .toLowerCase()
+        .includes(safeString(searchTerm).toLowerCase())
     )
   );
 

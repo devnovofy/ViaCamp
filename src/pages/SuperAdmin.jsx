@@ -25,55 +25,67 @@ import {
 } from '@/components/ui/table';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
+import { toArray } from '@/lib/utils';
 
 export default function SuperAdmin() {
   const [searchTerm, setSearchTerm] = useState('');
   const [activeTab, setActiveTab] = useState('organizations');
 
-  const { data: organizations = [] } = useQuery({
+  const { data: organizationsRaw = [] } = useQuery({
     queryKey: ['organizations'],
     queryFn: () => base44.entities.Organization.list('-created_date')
   });
 
-  const { data: allCampers = [] } = useQuery({
+  const { data: allCampersRaw = [] } = useQuery({
     queryKey: ['all-platform-campers'],
     queryFn: () => base44.entities.Camper.list()
   });
 
-  const { data: allOrders = [] } = useQuery({
+  const { data: allOrdersRaw = [] } = useQuery({
     queryKey: ['all-platform-orders'],
     queryFn: () => base44.entities.Order.list()
   });
 
-  const { data: integrationUsage = [] } = useQuery({
+  const { data: integrationUsageRaw = [] } = useQuery({
     queryKey: ['integration-usage'],
     queryFn: () => base44.entities.IntegrationUsage.list('-created_date')
   });
 
-  const { data: globalSettings = [] } = useQuery({
+  const { data: globalSettingsRaw = [] } = useQuery({
     queryKey: ['global-settings'],
     queryFn: () => base44.entities.GlobalSettings.list()
   });
 
-  const { data: activityLogs = [] } = useQuery({
+  const { data: activityLogsRaw = [] } = useQuery({
     queryKey: ['activity-logs'],
     queryFn: () => base44.entities.ActivityLog.list('-created_date', 100)
   });
 
-  const { data: announcements = [] } = useQuery({
+  const { data: announcementsRaw = [] } = useQuery({
     queryKey: ['announcements'],
     queryFn: () => base44.entities.PlatformAnnouncement.list('-created_date')
   });
 
-  const { data: invoices = [] } = useQuery({
+  const { data: invoicesRaw = [] } = useQuery({
     queryKey: ['platform-invoices'],
     queryFn: () => base44.entities.PlatformInvoice.list('-created_date')
   });
 
-  const { data: configTemplates = [] } = useQuery({
+  const { data: configTemplatesRaw = [] } = useQuery({
     queryKey: ['config-templates'],
     queryFn: () => base44.entities.ConfigTemplate.list()
   });
+
+  // Normalize all query results to arrays to prevent runtime crashes
+  const organizations = toArray(organizationsRaw);
+  const allCampers = toArray(allCampersRaw);
+  const allOrders = toArray(allOrdersRaw);
+  const integrationUsage = toArray(integrationUsageRaw);
+  const globalSettings = toArray(globalSettingsRaw);
+  const activityLogs = toArray(activityLogsRaw);
+  const announcements = toArray(announcementsRaw);
+  const invoices = toArray(invoicesRaw);
+  const configTemplates = toArray(configTemplatesRaw);
 
   const queryClient = useQueryClient();
 
@@ -139,10 +151,12 @@ export default function SuperAdmin() {
     }
   });
 
-  const filteredOrgs = organizations.filter(org =>
-    org.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    org.contact_email.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredOrgs = organizations.filter(org => {
+    const q = (searchTerm || '').toString().toLowerCase();
+    const name = (org?.name ?? '').toString().toLowerCase();
+    const email = (org?.contact_email ?? '').toString().toLowerCase();
+    return name.includes(q) || email.includes(q);
+  });
 
   // Platform-wide metrics
   const totalRevenue = allOrders.reduce((sum, o) => sum + (o.total || 0), 0);
@@ -335,12 +349,12 @@ export default function SuperAdmin() {
                             <div className="flex items-center gap-3">
                               <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-green-500 to-emerald-500 flex items-center justify-center">
                                 <span className="text-white font-bold">
-                                  {org.name.charAt(0)}
+                                  {(org?.name?.charAt?.(0)) || '?'}
                                 </span>
                               </div>
                               <div>
-                                <p className="font-medium text-white">{org.name}</p>
-                                <p className="text-sm text-white/50">{org.contact_email}</p>
+                                <p className="font-medium text-white">{org?.name || 'Unnamed Org'}</p>
+                                <p className="text-sm text-white/50">{org?.contact_email || ''}</p>
                               </div>
                             </div>
                           </TableCell>

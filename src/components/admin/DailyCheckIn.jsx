@@ -11,7 +11,7 @@ import {
   LogOut, Shield, Phone, CheckCircle2, XCircle
 } from 'lucide-react';
 import { format } from 'date-fns';
-import { cn } from '@/lib/utils';
+import { cn, toArray } from '@/lib/utils';
 
 export default function DailyCheckIn() {
   const [searchPin, setSearchPin] = useState('');
@@ -20,15 +20,16 @@ export default function DailyCheckIn() {
   const [error, setError] = useState(null);
   const queryClient = useQueryClient();
 
-  const { data: todayRegistrations = [] } = useQuery({
+  const { data: todayRegistrationsRaw } = useQuery({
     queryKey: ['today-registrations'],
     queryFn: () => base44.entities.Registration.filter({ status: 'confirmed' })
   });
-
-  const { data: campers = [] } = useQuery({
+  const { data: campersRaw } = useQuery({
     queryKey: ['all-campers'],
     queryFn: () => base44.entities.Camper.list()
   });
+  const todayRegistrations = toArray(todayRegistrationsRaw);
+  const campers = toArray(campersRaw);
 
   const checkInMutation = useMutation({
     mutationFn: async (registration) => {

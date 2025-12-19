@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { format, parseISO } from 'date-fns';
+import { toArray } from '@/lib/utils';
 
 export default function CommunicationCenter() {
   const [activeTab, setActiveTab] = useState('compose');
@@ -34,40 +35,48 @@ export default function CommunicationCenter() {
 
   const queryClient = useQueryClient();
 
-  const { data: campers = [] } = useQuery({
+  const { data: campersRaw = [] } = useQuery({
     queryKey: ['comm-campers'],
     queryFn: () => base44.entities.Camper.list()
   });
 
-  const { data: registrations = [] } = useQuery({
+  const { data: registrationsRaw = [] } = useQuery({
     queryKey: ['comm-registrations'],
     queryFn: () => base44.entities.Registration.list()
   });
 
-  const { data: orders = [] } = useQuery({
+  const { data: ordersRaw = [] } = useQuery({
     queryKey: ['comm-orders'],
     queryFn: () => base44.entities.Order.list()
   });
 
-  const { data: locations = [] } = useQuery({
+  const { data: locationsRaw = [] } = useQuery({
     queryKey: ['comm-locations'],
     queryFn: () => base44.entities.CampLocation.list()
   });
 
-  const { data: sessions = [] } = useQuery({
+  const { data: sessionsRaw = [] } = useQuery({
     queryKey: ['comm-sessions'],
     queryFn: () => base44.entities.CampSession.list()
   });
 
-  const { data: emailTemplates = [] } = useQuery({
+  const { data: emailTemplatesRaw = [] } = useQuery({
     queryKey: ['comm-templates'],
     queryFn: () => base44.entities.EmailTemplate.list()
   });
 
-  const { data: staff = [] } = useQuery({
+  const { data: staffRaw = [] } = useQuery({
     queryKey: ['comm-staff'],
     queryFn: () => base44.entities.Staff.list()
   });
+
+  const campers = toArray(campersRaw);
+  const registrations = toArray(registrationsRaw);
+  const orders = toArray(ordersRaw);
+  const locations = toArray(locationsRaw);
+  const sessions = toArray(sessionsRaw);
+  const emailTemplates = toArray(emailTemplatesRaw);
+  const staff = toArray(staffRaw);
 
   // Calculate audience based on filters
   const getAudienceEmails = () => {

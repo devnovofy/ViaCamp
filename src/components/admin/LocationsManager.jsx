@@ -14,6 +14,7 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow
 } from '@/components/ui/table';
+import { toArray } from '@/lib/utils';
 
 export default function LocationsManager() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -26,15 +27,17 @@ export default function LocationsManager() {
   });
   const queryClient = useQueryClient();
 
-  const { data: locations = [] } = useQuery({
+  const { data: locationsRaw } = useQuery({
     queryKey: ['locations'],
     queryFn: () => base44.entities.CampLocation.list()
   });
 
-  const { data: sessions = [] } = useQuery({
+  const { data: sessionsRaw } = useQuery({
     queryKey: ['all-sessions'],
     queryFn: () => base44.entities.CampSession.list()
   });
+  const locations = toArray(locationsRaw);
+  const sessions = toArray(sessionsRaw);
 
   const createMutation = useMutation({
     mutationFn: (data) => base44.entities.CampLocation.create(data),

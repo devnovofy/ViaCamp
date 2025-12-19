@@ -10,16 +10,18 @@ import { Badge } from '@/components/ui/badge';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Plus, Trash2, Clock, MapPin, User, Camera, Package } from 'lucide-react';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, isValid } from 'date-fns';
+import { toArray } from '@/lib/utils';
 
 export default function SessionDetailsDialog({ session, open, onClose }) {
   const [activeTab, setActiveTab] = useState('overview');
 
-  const { data: staff = [] } = useQuery({
+  const { data: staffRaw } = useQuery({
     queryKey: ['staff-for-session'],
     queryFn: () => base44.entities.Staff.list(),
     enabled: open
   });
+  const staff = toArray(staffRaw);
 
   if (!session) return null;
 
@@ -31,7 +33,13 @@ export default function SessionDetailsDialog({ session, open, onClose }) {
         <DialogHeader>
           <DialogTitle className="text-2xl">{session.name}</DialogTitle>
           <p className="text-sm text-gray-500">
-            {format(parseISO(session.start_date), 'MMM d')} - {format(parseISO(session.end_date), 'MMM d, yyyy')}
+            {(() => {
+              const s = session.start_date ? parseISO(session.start_date) : null;
+              const e = session.end_date ? parseISO(session.end_date) : null;
+              const sTxt = s && isValid(s) ? format(s, 'MMM d') : 'N/A';
+              const eTxt = e && isValid(e) ? format(e, 'MMM d, yyyy') : 'N/A';
+              return `${sTxt} - ${eTxt}`;
+            })()}
           </p>
         </DialogHeader>
 

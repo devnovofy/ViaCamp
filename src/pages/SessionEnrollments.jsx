@@ -12,6 +12,7 @@ import {
 import { format, parseISO } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
+import { toArray } from '@/lib/utils';
 import TransferCamperDialog from '@/components/admin/TransferCamperDialog';
 
 export default function SessionEnrollments() {
@@ -37,16 +38,19 @@ export default function SessionEnrollments() {
     enabled: !!sessionId
   });
 
-  const { data: registrations = [] } = useQuery({
+  const { data: registrationsRaw = [] } = useQuery({
     queryKey: ['registrations', sessionId],
     queryFn: () => base44.entities.Registration.filter({ session_id: sessionId }),
     enabled: !!sessionId
   });
 
-  const { data: allCampers = [] } = useQuery({
+  const { data: allCampersRaw = [] } = useQuery({
     queryKey: ['campers'],
     queryFn: () => base44.entities.Camper.list()
   });
+
+  const registrations = toArray(registrationsRaw);
+  const allCampers = toArray(allCampersRaw);
 
   const enrichedRegistrations = registrations.map(reg => {
     const camper = allCampers.find(c => c.id === reg.camper_id);
@@ -54,9 +58,10 @@ export default function SessionEnrollments() {
   }).filter(reg => reg.camper);
 
   const filteredRegistrations = enrichedRegistrations.filter(reg => {
-    const matchesSearch = !searchQuery || 
-      reg.camper.first_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      reg.camper.last_name.toLowerCase().includes(searchQuery.toLowerCase());
+    const q = (searchQuery || '').toString().toLowerCase();
+    const first = (reg?.camper?.first_name ?? '').toString().toLowerCase();
+    const last = (reg?.camper?.last_name ?? '').toString().toLowerCase();
+    const matchesSearch = !q || first.includes(q) || last.includes(q);
     
     const matchesFilter = sessionTypeFilter === 'all' || reg.status === sessionTypeFilter;
     

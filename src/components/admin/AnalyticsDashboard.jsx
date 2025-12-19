@@ -14,31 +14,36 @@ import {
 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { format, parseISO, subDays, startOfMonth, endOfMonth } from 'date-fns';
+import { toArray } from '@/lib/utils';
 
 const COLORS = ['#f97316', '#3b82f6', '#10b981', '#8b5cf6', '#ec4899'];
 
 export default function AnalyticsDashboard() {
   const [activeView, setActiveView] = useState('all');
 
-  const { data: orders = [] } = useQuery({
+  const { data: ordersRaw } = useQuery({
     queryKey: ['analytics-orders'],
     queryFn: () => base44.entities.Order.list('-created_date')
   });
 
-  const { data: campers = [] } = useQuery({
+  const { data: campersRaw } = useQuery({
     queryKey: ['analytics-campers'],
     queryFn: () => base44.entities.Camper.list()
   });
 
-  const { data: sessions = [] } = useQuery({
+  const { data: sessionsRaw } = useQuery({
     queryKey: ['analytics-sessions'],
     queryFn: () => base44.entities.CampSession.list()
   });
 
-  const { data: registrations = [] } = useQuery({
+  const { data: registrationsRaw } = useQuery({
     queryKey: ['analytics-registrations'],
     queryFn: () => base44.entities.Registration.list()
   });
+  const orders = toArray(ordersRaw);
+  const campers = toArray(campersRaw);
+  const sessions = toArray(sessionsRaw);
+  const registrations = toArray(registrationsRaw);
 
   // Calculate metrics
   const totalRevenue = orders.reduce((sum, o) => sum + (o.total || 0), 0);

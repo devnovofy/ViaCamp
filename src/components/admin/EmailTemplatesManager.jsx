@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Plus, Edit2, Trash2, Mail, Copy, Info, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
+import { toArray } from '@/lib/utils';
 
 const TEMPLATE_CATEGORIES = [
   { value: 'registration', label: 'Registration', color: 'bg-blue-100 text-blue-700' },
@@ -46,10 +47,11 @@ export default function EmailTemplatesManager() {
 
   const queryClient = useQueryClient();
 
-  const { data: templates = [] } = useQuery({
+  const { data: templatesRaw } = useQuery({
     queryKey: ['email-templates'],
     queryFn: () => base44.entities.EmailTemplate.list('-created_date')
   });
+  const templates = toArray(templatesRaw);
 
   const createTemplateMutation = useMutation({
     mutationFn: (data) => base44.entities.EmailTemplate.create(data),

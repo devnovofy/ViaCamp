@@ -10,14 +10,17 @@ import Step6Checkout from '@/components/registration/Step6Checkout';
 import { motion, AnimatePresence } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
+import { toArray } from '@/lib/utils';
 
 function RegistrationContent() {
   const { currentStep } = useRegistration();
   
-  const { data: organizations = [] } = useQuery({
+  const { data: organizationsRaw = [] } = useQuery({
     queryKey: ['organizations'],
     queryFn: () => base44.entities.Organization.list()
   });
+
+  const organizations = toArray(organizationsRaw);
 
   const brandColors = {
     primary: organizations[0]?.primary_color || '#10b981',

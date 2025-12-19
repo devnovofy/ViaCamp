@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { toArray, safeString } from '@/lib/utils';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -118,50 +119,60 @@ export default function ActivitiesManager() {
 
   const queryClient = useQueryClient();
 
-  const { data: locations = [] } = useQuery({
+  const { data: locationsRaw = [] } = useQuery({
     queryKey: ['admin-locations'],
     queryFn: () => base44.entities.CampLocation.list()
   });
 
-  const { data: programs = [] } = useQuery({
+  const { data: programsRaw = [] } = useQuery({
     queryKey: ['admin-programs'],
     queryFn: () => base44.entities.Program.list()
   });
 
-  const { data: sessions = [] } = useQuery({
+  const { data: sessionsRaw = [] } = useQuery({
     queryKey: ['admin-sessions'],
     queryFn: () => base44.entities.CampSession.list('-start_date')
   });
 
-  const { data: merchandise = [] } = useQuery({
+  const { data: merchandiseRaw = [] } = useQuery({
     queryKey: ['admin-merchandise'],
     queryFn: () => base44.entities.Merchandise.list()
   });
 
-  const { data: addOns = [] } = useQuery({
+  const { data: addOnsRaw = [] } = useQuery({
     queryKey: ['admin-addons'],
     queryFn: () => base44.entities.AddOn.list()
   });
 
-  const { data: donations = [] } = useQuery({
+  const { data: donationsRaw = [] } = useQuery({
     queryKey: ['admin-donations'],
     queryFn: () => base44.entities.Donation.list()
   });
 
-  const { data: donationRecords = [] } = useQuery({
+  const { data: donationRecordsRaw = [] } = useQuery({
     queryKey: ['admin-donation-records'],
     queryFn: () => base44.entities.DonationRecord.list()
   });
 
-  const { data: installmentPlans = [] } = useQuery({
+  const { data: installmentPlansRaw = [] } = useQuery({
     queryKey: ['installment-plans'],
     queryFn: () => base44.entities.InstallmentPlan.list()
   });
 
-  const { data: sessionActivities = [] } = useQuery({
+  const { data: sessionActivitiesRaw = [] } = useQuery({
     queryKey: ['session-activities'],
     queryFn: () => base44.entities.SessionActivity.list()
   });
+
+  const locations = toArray(locationsRaw);
+  const programs = toArray(programsRaw);
+  const sessions = toArray(sessionsRaw);
+  const merchandise = toArray(merchandiseRaw);
+  const addOns = toArray(addOnsRaw);
+  const donations = toArray(donationsRaw);
+  const donationRecords = toArray(donationRecordsRaw);
+  const installmentPlans = toArray(installmentPlansRaw);
+  const sessionActivities = toArray(sessionActivitiesRaw);
 
   // Mutations
   const createProgramMutation = useMutation({

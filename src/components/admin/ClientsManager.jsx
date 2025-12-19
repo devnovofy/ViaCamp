@@ -29,7 +29,7 @@ import { format, parseISO } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
-import { cn } from '@/lib/utils';
+import { cn, toArray, safeString } from '@/lib/utils';
 import CreateClientDialog from './CreateClientDialog';
 import AdminRegistrationDialog from './AdminRegistrationDialog';
 
@@ -51,63 +51,75 @@ export default function ClientsManager() {
 
   const queryClient = useQueryClient();
 
-  const { data: campers = [] } = useQuery({
+  const { data: campersRaw = [] } = useQuery({
     queryKey: ['admin-campers'],
     queryFn: () => base44.entities.Camper.list('-created_date')
   });
 
-  const { data: orders = [] } = useQuery({
+  const { data: ordersRaw = [] } = useQuery({
     queryKey: ['admin-orders'],
     queryFn: () => base44.entities.Order.list()
   });
 
-  const { data: locations = [] } = useQuery({
+  const { data: locationsRaw = [] } = useQuery({
     queryKey: ['locations'],
     queryFn: () => base44.entities.CampLocation.list()
   });
 
-  const { data: registrations = [] } = useQuery({
+  const { data: registrationsRaw = [] } = useQuery({
     queryKey: ['registrations'],
     queryFn: () => base44.entities.Registration.list()
   });
 
-  const { data: sessions = [] } = useQuery({
+  const { data: sessionsRaw = [] } = useQuery({
     queryKey: ['sessions'],
     queryFn: () => base44.entities.CampSession.list()
   });
 
-  const { data: programs = [] } = useQuery({
+  const { data: programsRaw = [] } = useQuery({
     queryKey: ['programs'],
     queryFn: () => base44.entities.Program.list()
   });
 
-  const { data: activities = [] } = useQuery({
+  const { data: activitiesRaw = [] } = useQuery({
     queryKey: ['activities'],
     queryFn: () => base44.entities.SessionActivity.list()
   });
 
-  const { data: activitySelections = [] } = useQuery({
+  const { data: activitySelectionsRaw = [] } = useQuery({
     queryKey: ['activity-selections'],
     queryFn: () => base44.entities.ActivitySelection.list()
   });
 
-  const { data: emailTemplates = [] } = useQuery({
+  const { data: emailTemplatesRaw = [] } = useQuery({
     queryKey: ['email-templates'],
     queryFn: () => base44.entities.EmailTemplate.list()
   });
 
-  const { data: users = [] } = useQuery({
+  const { data: usersRaw = [] } = useQuery({
     queryKey: ['users'],
     queryFn: () => base44.entities.User.list()
   });
 
+  const campers = toArray(campersRaw);
+  const orders = toArray(ordersRaw);
+  const locations = toArray(locationsRaw);
+  const registrations = toArray(registrationsRaw);
+  const sessions = toArray(sessionsRaw);
+  const programs = toArray(programsRaw);
+  const activities = toArray(activitiesRaw);
+  const activitySelections = toArray(activitySelectionsRaw);
+  const emailTemplates = toArray(emailTemplatesRaw);
+  const users = toArray(usersRaw);
+
   // Group campers by parent email
   const familyData = campers.reduce((acc, camper) => {
-    const email = camper.parent_email;
+    const email = safeString(camper.parent_email);
+    if (!email) return acc;
     if (!acc[email]) {
-      const familyOrders = orders.filter(o => o.parent_email === email);
-      const familyRegistrations = registrations.filter(r => r.parent_email === email);
-      const user = users.find(u => u.email === email);
+      const familyOrders = orders.filter(o => safeString(o.parent_email) === email);
+      const familyRegistrations = registrations.filter(r => safeString(r.parent_email) === email);
+      const user = users.find(u => safeString(u.email) === email);
       
       acc[email] = {
         email,
@@ -153,10 +165,12 @@ export default function ClientsManager() {
 
   const families = Object.values(familyData).filter(f => {
     // Search filter
-    const matchesSearch = !searchTerm || 
-      f.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      f.campers.some(c => 
-        `${c.first_name} ${c.last_name}`.toLowerCase().includes(searchTerm.toLowerCase())
+    const matchesSearch = !searchTerm ||
+      safeString(f.email).toLowerCase().includes(safeString(searchTerm).toLowerCase()) ||
+      f.campers.some(c =>
+        `${safeString(c.first_name)} ${safeString(c.last_name)}`
+          .toLowerCase()
+          .includes(safeString(searchTerm).toLowerCase())
       );
     
     // Location filter
